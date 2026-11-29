@@ -1,131 +1,3078 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>FISH MAP ONLINE</title>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<style>
-:root{--ink:#17324a;--blue:#39a9d6;--gold:#ffd166}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0d2435;color:white;font-family:system-ui,"Noto Sans Thai",sans-serif}
-#game{display:block;width:100vw;height:100vh;image-rendering:pixelated;touch-action:none}
-.panel{background:linear-gradient(145deg,#153d57ee,#0b2639f2);border:2px solid #70c8e6;border-radius:14px;box-shadow:0 8px 30px #00152299;padding:12px}
-#hud{position:fixed;inset:10px 10px auto 10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
-#hud>*{pointer-events:auto}.stat{font-weight:800;text-shadow:1px 2px #123}.small{font-size:12px;color:#c5eafa}
-#topright{display:flex;gap:7px;align-items:flex-start}button{border:0;border-radius:10px;padding:9px 12px;background:#ffd166;color:#183047;font-weight:900;cursor:pointer;box-shadow:0 3px #b77e26}button:active{transform:translateY(2px);box-shadow:0 1px #b77e26}
-button.secondary{background:#4fc3e8;color:#082b40;box-shadow:0 3px #19799c}button.dark{background:#254e68;color:white;box-shadow:0 3px #102d40}
-#roomPanel{position:fixed;inset:0;display:grid;place-items:center;background:#061827bb;z-index:5;padding:16px}
-#roomCard{width:min(430px,100%);text-align:center}
-#roomCard h1{margin:2px 0;color:#ffe08a;font-size:clamp(25px,7vw,38px);text-shadow:3px 3px #713d28}
-#roomCard p{color:#cceaf6;font-size:14px;line-height:1.55}
-input{width:100%;padding:12px;border-radius:9px;border:2px solid #69c7e6;background:#09273b;color:white;font-size:18px;text-align:center;letter-spacing:3px;margin:5px 0 10px}
-.row{display:flex;gap:8px}.row>*{flex:1}
-#roomStatus{min-height:22px;color:#ffe08a;font-size:13px;margin-top:8px}
-#toast{position:fixed;left:50%;top:78px;transform:translateX(-50%);background:#102f47ed;border:2px solid #ffe08a;border-radius:12px;padding:9px 15px;font-weight:800;display:none;z-index:4;text-align:center;max-width:90vw}
-#fishPanel{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:min(390px,92vw);display:none;text-align:center;z-index:3}
-#bar{height:20px;background:#082033;border:2px solid #bcefff;border-radius:20px;overflow:hidden;position:relative;margin:9px 0}
-#sweet{position:absolute;left:38%;width:24%;height:100%;background:#52dc9a}
-#needle{position:absolute;left:0;width:8px;height:100%;background:#ffe16a;box-shadow:0 0 8px #fff}
-#mobile{position:fixed;bottom:15px;left:14px;display:none;gap:7px;z-index:2;user-select:none}
-#mobile button{width:49px;height:49px;padding:0;font-size:20px;border-radius:13px;opacity:.88}
-#actions{position:fixed;bottom:18px;right:14px;display:flex;flex-direction:column;gap:9px;z-index:2}
-#actions button{min-width:90px;min-height:48px;font-size:14px}
-#players{font-size:12px;color:#c9efff;margin-top:3px}
-#inventory{position:fixed;right:12px;top:83px;width:min(230px,58vw);display:none;z-index:2;font-size:13px}
-#inventory h3{margin:0 0 6px;color:#ffe08a}
-#hint{position:fixed;bottom:82px;left:50%;transform:translateX(-50%);font-size:13px;background:#09273bdc;padding:7px 12px;border-radius:9px;white-space:nowrap;pointer-events:none}
-@media (max-width:700px){#mobile{display:grid;grid-template-columns:repeat(3,49px)}#mobile button:nth-child(1){grid-column:2}#mobile button:nth-child(2){grid-column:1;grid-row:2}#mobile button:nth-child(3){grid-column:2;grid-row:2}#mobile button:nth-child(4){grid-column:3;grid-row:2}#mobile button:nth-child(5){grid-column:2;grid-row:3}#hint{bottom:170px}#hud{inset:7px 7px auto 7px}.panel{padding:9px}}
-</style></head>
-<body>
-<canvas id="game"></canvas>
-<div id="hud">
- <div class="panel"><div class="stat">🎣 FISH MAP <span class="small">ONLINE</span></div><div class="small">🪙 <b id="coins">0</b> เหรียญ · 🎒 <b id="count">0</b> ตัว</div><div id="players">ยังไม่ได้เข้าห้อง</div></div>
- <div id="topright"><button class="secondary" id="bagBtn">🎒 กระเป๋า</button><button class="dark" id="roomBtn">🌐 ห้อง</button></div>
-</div>
-<div id="inventory" class="panel"><h3>🎒 ปลาที่จับได้</h3><div id="fishList">ยังไม่มีปลา</div></div>
-<div id="toast"></div><div id="hint">เดินไปใกล้ท่าเรือแล้วกด ตกปลา</div>
-<div id="fishPanel" class="panel"><b id="fishTitle">🐟 ปลากำลังกินเบ็ด!</b><div class="small">กดปุ่มเกี่ยวเบ็ดเมื่อแถบสีเขียวอยู่ใต้เข็ม</div><div id="bar"><div id="sweet"></div><div id="needle"></div></div><button id="hookBtn">เกี่ยวเบ็ด!</button></div>
-<div id="mobile">
- <button data-m="up">▲</button><button data-m="left">◀</button><button data-m="down">▼</button><button data-m="right">▶</button><button data-m="stop">●</button>
-</div>
-<div id="actions"><button id="castBtn">🎣 ตกปลา</button><button class="secondary" id="sellBtn">🪙 ขายปลา</button></div>
-<div id="roomPanel"><div id="roomCard" class="panel">
- <h1>FISH MAP ONLINE</h1><div style="font-size:42px">🎣🐠🌴</div>
- <p>ออกสำรวจเกาะ ตกปลา สะสมปลา ขายเพื่อหาเงิน และเล่นพร้อมเพื่อนในห้องเดียวกัน</p>
- <button id="soloBtn" style="width:100%;margin-bottom:9px">▶ เล่นคนเดียว</button>
- <div class="row"><button class="secondary" id="createBtn">＋ สร้างห้อง</button><button class="secondary" id="joinBtn">เข้าร่วมห้อง</button></div>
- <input id="roomCode" maxlength="5" placeholder="ใส่รหัสห้อง 5 ตัว" autocomplete="off">
- <div class="small">ผู้สร้างห้องต้องเปิดเกมค้างไว้เพื่อให้เพื่อนเชื่อมต่อได้</div><div id="roomStatus"></div>
- <button class="dark" id="closeRoom" style="width:100%;margin-top:8px;display:none">กลับเข้าเกม</button>
- </div></div>
-<script>
-(()=> {
-const c=document.getElementById('game'),ctx=c.getContext('2d');let W=960,H=640,scale=1;
-function resize(){c.width=innerWidth*devicePixelRatio;c.height=innerHeight*devicePixelRatio;W=c.width;H=c.height;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);W=innerWidth;H=innerHeight}
-addEventListener('resize',resize);resize();
-const roomPanel=document.getElementById('roomPanel'),statusEl=document.getElementById('roomStatus');
-let active=false,peer=null,host=false,room='',connections=[],remote={},myId='p'+Math.random().toString(36).slice(2,7);
-let player={x:480,y:360,dir:0},keys={},touch={},coins=0,fish=[],fishing=false,needle=0,needleDir=1,catchType=null,moveTimer=0;
-const types=[['ปลาซิว',8,'#b8dce5'],['ปลานิล',18,'#e9a34d'],['ปลากะพง',35,'#d5e9ee'],['ปลาทอง',55,'#ffb83d'],['ปลาหมึก',80,'#b98de5'],['ปลามังกร',180,'#f36d54']];
-const randFish=()=>types[Math.floor(Math.random()*types.length)];
-function say(t){let el=document.getElementById('toast');el.textContent=t;el.style.display='block';clearTimeout(el._t);el._t=setTimeout(()=>el.style.display='none',2300)}
-function hud(){document.getElementById('coins').textContent=coins;document.getElementById('count').textContent=fish.length;document.getElementById('players').textContent=`👥 ${Object.keys(remote).length+1} คน${room?' · ห้อง '+room:''}`}
-function send(data){if(host){connections.forEach(x=>{try{x.send(data)}catch(e){}})}else if(connections[0]){try{connections[0].send(data)}catch(e){}}}
-function setupHost(code){
- if(typeof Peer==='undefined'){statusEl.textContent='โหลดระบบออนไลน์ไม่สำเร็จ ลองเชื่อมต่ออินเทอร์เน็ต';return}
- room=code;host=true;statusEl.textContent='กำลังสร้างห้อง...';
- peer=new Peer('fishmap-'+code,{debug:0});
- peer.on('open',()=>{statusEl.textContent='ห้องพร้อมแล้ว! ส่งรหัส '+code+' ให้เพื่อน';document.getElementById('closeRoom').style.display='block';hud()});
- peer.on('connection',conn=>{connections.push(conn);conn.on('data',d=>{if(d.type==='hello'){remote[d.id]={x:480,y:360,name:d.name||'เพื่อน'};conn.send({type:'welcome',id:myId,players:remote});hud()}else if(d.type==='pos'){remote[d.id]={x:d.x,y:d.y,name:d.name||'เพื่อน'};send({type:'players',players:remote,from:d.id,x:d.x,y:d.y,name:d.name})}else if(d.type==='catch'){remote[d.id]=remote[d.id]||{};send(d);say('เพื่อนตกได้ '+d.name+'!')}});conn.on('close',()=>{connections=connections.filter(x=>x!==conn);hud()})});
- peer.on('error',e=>{statusEl.textContent='สร้างห้องไม่สำเร็จ: '+e.type+' (ลองเปลี่ยนรหัส)';});
- }
-function joinRoom(code){
- if(typeof Peer==='undefined'){statusEl.textContent='โหลดระบบออนไลน์ไม่สำเร็จ';return}
- room=code;host=false;statusEl.textContent='กำลังเชื่อมต่อห้อง '+code+'...';peer=new Peer(undefined,{debug:0});
- peer.on('open',()=>{let conn=peer.connect('fishmap-'+code,{reliable:true});connections=[conn];conn.on('open',()=>{conn.send({type:'hello',id:myId,name:'นักตกปลา'});statusEl.textContent='เชื่อมต่อแล้ว!';document.getElementById('closeRoom').style.display='block';hud()});conn.on('data',d=>{if(d.type==='welcome'){remote=d.players||{};hud()}if(d.type==='players'){remote=d.players||{};if(d.from)remote[d.from]={x:d.x,y:d.y,name:d.name};hud()}if(d.type==='catch')say('เพื่อนตกได้ '+d.name+'!')});conn.on('error',()=>statusEl.textContent='เชื่อมต่อไม่สำเร็จ ตรวจรหัสห้อง');conn.on('close',()=>say('การเชื่อมต่อกับเจ้าของห้องหลุด'))});
- peer.on('error',e=>statusEl.textContent='เชื่อมต่อไม่ได้: '+e.type+' · ตรวจรหัสห้อง');
-}
-function start(){active=true;roomPanel.style.display='none';hud();say(room?'ยินดีต้อนรับสู่ห้อง '+room:'ยินดีต้อนรับสู่เกาะตกปลา!')}
-document.getElementById('soloBtn').onclick=()=>{room='';start()};
-document.getElementById('createBtn').onclick=()=>{let code=(Math.random().toString(36).slice(2,7)).toUpperCase();document.getElementById('roomCode').value=code;setupHost(code);};
-document.getElementById('joinBtn').onclick=()=>{let code=document.getElementById('roomCode').value.trim().toUpperCase();if(code.length!==5){statusEl.textContent='กรุณาใส่รหัสห้อง 5 ตัว';return}joinRoom(code)};
-document.getElementById('closeRoom').onclick=()=>{start()};
-document.getElementById('roomBtn').onclick=()=>{roomPanel.style.display='grid';document.getElementById('closeRoom').style.display='block'};
-document.getElementById('bagBtn').onclick=()=>{let el=document.getElementById('inventory');el.style.display=el.style.display==='block'?'none':'block'};
-document.getElementById('castBtn').onclick=cast;
-document.getElementById('hookBtn').onclick=hook;
-document.getElementById('sellBtn').onclick=()=>{if(!fish.length){say('กระเป๋ายังไม่มีปลา');return}let total=fish.reduce((a,b)=>a+b[1],0);coins+=total;fish=[];hud();document.getElementById('fishList').textContent='ยังไม่มีปลา';say('ขายปลาแล้ว ได้ '+total+' เหรียญ!')};
-function cast(){if(!active||fishing)return;if(Math.hypot(player.x-480,player.y-360)>180){say('ไปที่ท่าเรือก่อน ถึงจะตกปลาได้!');return}fishing=true;catchType=randFish();needle=0;needleDir=1;document.getElementById('fishTitle').textContent='🐟 มีบางอย่างติดเบ็ด!';document.getElementById('fishPanel').style.display='block';say('ปลากินเบ็ดแล้ว! จังหวะดี ๆ');}
-function hook(){if(!fishing)return;let good=needle>38&&needle<66;fishing=false;document.getElementById('fishPanel').style.display='none';if(good){fish.push([catchType[0],catchType[1]]);document.getElementById('fishList').textContent=fish.map(f=>f[0]+' · '+f[1]+'🪙').join(' | ');hud();say('เยี่ยม! ได้ '+catchType[0]+' +'+catchType[1]+'🪙');send({type:'catch',id:myId,name:catchType[0]})}else say('ปลาหลุดไปแล้ว! ลองใหม่อีกครั้ง');}
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '||e.key==='Enter'){e.preventDefault();cast()}if(e.key.toLowerCase()==='e')hook()});
-addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-document.querySelectorAll('[data-m]').forEach(b=>{let k=b.dataset.m;b.addEventListener('pointerdown',e=>{e.preventDefault();touch[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>touch[k]=false))});
-function move(){let dx=(keys.d||keys.arrowright||touch.right?1:0)-(keys.a||keys.arrowleft||touch.left?1:0),dy=(keys.s||keys.arrowdown||touch.down?1:0)-(keys.w||keys.arrowup||touch.up?1:0);let len=Math.hypot(dx,dy);if(len){dx/=len;dy/=len;player.x=Math.max(25,Math.min(935,player.x+dx*3));player.y=Math.max(25,Math.min(615,player.y+dy*3));player.dir=Math.atan2(dy,dx);moveTimer++;if(moveTimer%5===0)send({type:'pos',id:myId,x:player.x,y:player.y,name:'นักตกปลา'})}}
-function draw(){
- ctx.clearRect(0,0,W,H);let sx=W/960,sy=H/640;ctx.save();ctx.scale(sx,sy);
- // ocean
- ctx.fillStyle='#197fa0';ctx.fillRect(0,0,960,640);
- for(let i=0;i<100;i++){let x=(i*137)%960,y=(i*83)%640;ctx.fillStyle=i%2?'#2794ad':'#42a8b7';ctx.fillRect(x,y,18,3)}
- // island
- ctx.fillStyle='#c7a66a';ctx.beginPath();ctx.ellipse(480,360,275,205,0,0,Math.PI*2);ctx.fill();
- ctx.fillStyle='#64b65f';ctx.beginPath();ctx.ellipse(480,350,260,190,0,0,Math.PI*2);ctx.fill();
- // grass specks
- for(let i=0;i<100;i++){let x=240+(i*71)%480,y=180+(i*47)%340;if(((x-480)**2/65000+(y-350)**2/36000)<1){ctx.fillStyle=i%2?'#75c96a':'#55a951';ctx.fillRect(x,y,5,3)}}
- // dock
- ctx.fillStyle='#8a5634';ctx.fillRect(445,330,70,90);ctx.fillStyle='#c58a50';for(let y=334;y<420;y+=13)ctx.fillRect(445,y,70,5);
- // hut
- ctx.fillStyle='#d7b46e';ctx.fillRect(390,245,110,65);ctx.fillStyle='#9b4e38';ctx.beginPath();ctx.moveTo(380,250);ctx.lineTo(445,205);ctx.lineTo(510,250);ctx.fill();
- // palms
- [[300,300],[620,300],[355,460],[640,440],[490,180]].forEach(([x,y])=>{ctx.fillStyle='#80522f';ctx.fillRect(x-4,y,8,35);ctx.fillStyle='#238b54';for(let a=0;a<6;a++){ctx.save();ctx.translate(x,y);ctx.rotate(a*Math.PI/3);ctx.beginPath();ctx.ellipse(0,-16,8,23,0,0,Math.PI*2);ctx.fill();ctx.restore()}});
- // fish spot
- ctx.fillStyle='#8de2e6';ctx.beginPath();ctx.ellipse(530,445,35,13,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.fillText('🐟',516,450);
- // remote players
- Object.values(remote).forEach(p=>drawPlayer(p.x||480,p.y||360,'#e9a1ff',p.name||'เพื่อน'));
- drawPlayer(player.x,player.y,'#ffe07a','คุณ');
- ctx.fillStyle='white';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText('เกาะเริ่มต้น',480,145);
- ctx.restore();
-}
-function drawPlayer(x,y,color,name){ctx.fillStyle='#163348';ctx.fillRect(x-9,y+9,18,5);ctx.fillStyle=color;ctx.fillRect(x-7,y-14,14,22);ctx.fillStyle='#f2c9a5';ctx.fillRect(x-6,y-25,12,12);ctx.fillStyle='#26384a';ctx.fillRect(x-5,y-22,3,3);ctx.fillRect(x+2,y-22,3,3);ctx.fillStyle='white';ctx.font='11px system-ui';ctx.textAlign='center';ctx.fillText(name,x,y-31)}
-function loop(){if(active){move();draw()}else{ctx.fillStyle='#0d2435';ctx.fillRect(0,0,W,H)}if(fishing){needle+=needleDir*1.7;if(needle>96||needle<0)needleDir*=-1;document.getElementById('needle').style.left=needle+'%'}requestAnimationFrame(loop)}
-loop();hud();
-})();
-</script></body></html>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FISHING PARADISE — 3D Fishing Adventure</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+Thai:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #061326;
+      font-family: 'Fredoka', 'Noto Sans Thai', sans-serif;
+      touch-action: none;
+    }
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Roblox-style UI Aesthetics */
+    .rbx-panel {
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    }
+    .rbx-btn {
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), filter 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+    }
+    .rbx-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+    .rbx-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+    }
+    .rbx-btn-green {
+      background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+      border: 2px solid #86efac;
+      box-shadow: 0 5px 0 #14532d, 0 8px 20px rgba(34, 197, 94, 0.35);
+    }
+    .rbx-btn-blue {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      border: 2px solid #bae6fd;
+      box-shadow: 0 5px 0 #0c4a6e, 0 8px 20px rgba(56, 189, 248, 0.35);
+    }
+    .rbx-btn-amber {
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      border: 2px solid #fef08a;
+      box-shadow: 0 5px 0 #78350f, 0 8px 20px rgba(245, 158, 11, 0.35);
+    }
+    .rbx-btn-purple {
+      background: linear-gradient(180deg, #c084fc 0%, #7e22ce 100%);
+      border: 2px solid #f3e8ff;
+      box-shadow: 0 5px 0 #4c1d95, 0 8px 20px rgba(168, 85, 247, 0.35);
+    }
+    .rbx-btn-red {
+      background: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
+      border: 2px solid #fecaca;
+      box-shadow: 0 5px 0 #7f1d1d;
+    }
+
+    .text-stroke {
+      text-shadow: 0 3px 0 rgba(0,0,0,0.65), 0 0 16px rgba(0,0,0,0.45);
+    }
+    .creator-glow {
+      text-shadow: 0 0 25px rgba(56, 189, 248, 0.9), 0 0 55px rgba(14, 165, 233, 0.6), 0 4px 12px rgba(0,0,0,0.8);
+    }
+
+    @keyframes pulseBite {
+      0%, 100% { transform: scale(1) rotate(-3deg); }
+      50% { transform: scale(1.22) rotate(3deg); }
+    }
+    .animate-bite {
+      animation: pulseBite 0.35s infinite ease-in-out;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    .animate-float {
+      animation: floatSlow 3.2s infinite ease-in-out;
+    }
+
+    /* Custom Scrollbar for Modals */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.7);
+    }
+
+    /* Portrait Warning on Mobile */
+    @media screen and (max-width: 768px) and (orientation: portrait) {
+      #portrait-hint {
+        display: flex !important;
+      }
+    }
+  </style>
+</head>
+<body class="text-white select-none">
+
+  <!-- 3D WebGL Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- WebGL / CDN Error Fallback Overlay -->
+  <div id="error-screen" class="hidden fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center p-6 text-center">
+    <div class="rbx-panel rounded-3xl p-8 max-w-md w-full border-red-500/50">
+      <div class="w-16 h-16 rounded-2xl bg-red-500/20 border border-red-400 flex items-center justify-center mx-auto mb-4 text-red-400">
+        <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
+      </div>
+      <h2 class="text-2xl font-bold text-white mb-2">ไม่สามารถโหลดระบบ 3D ได้</h2>
+      <p id="error-message" class="text-slate-300 text-sm mb-6">กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตเพื่อโหลด Three.js หรือเปิดใช้งาน WebGL ในเบราว์เซอร์ของคุณ</p>
+      <button onclick="location.reload()" class="rbx-btn rbx-btn-blue px-6 py-3 rounded-2xl font-bold text-white w-full">ลองใหม่อีกครั้ง</button>
+    </div>
+  </div>
+
+  <!-- Loading Screen -->
+  <div id="loading-screen" class="fixed inset-0 z-50 bg-gradient-to-b from-sky-950 via-slate-900 to-slate-950 flex flex-col items-center justify-center p-6 transition-opacity duration-500">
+    <div class="w-20 h-20 rounded-3xl bg-gradient-to-tr from-sky-500 to-emerald-400 p-1 shadow-2xl mb-6 animate-float">
+      <div class="w-full h-full bg-slate-900 rounded-[20px] flex items-center justify-center">
+        <svg class="w-11 h-11 text-sky-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"/>
+        </svg>
+      </div>
+    </div>
+    <h1 class="text-3xl sm:text-4xl font-extrabold tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-cyan-200 to-emerald-300 mb-2">FISHING PARADISE</h1>
+    <p id="loading-status" class="text-sky-200/80 text-sm mb-6">กำลังสร้างโลก 3D และคลื่นทะเล...</p>
+    <div class="w-64 sm:w-80 h-4 bg-slate-800 rounded-full overflow-hidden border border-slate-700 p-0.5">
+      <div id="loading-bar" class="h-full w-1/5 bg-gradient-to-r from-sky-400 to-emerald-400 rounded-full transition-all duration-300"></div>
+    </div>
+  </div>
+
+  <!-- Main Menu Overlay (3D Ocean Orbit Behind) -->
+  <div id="main-menu" class="hidden fixed inset-0 z-30 flex flex-col items-center justify-between p-6 sm:p-10 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-sky-950/40 transition-opacity duration-500">
+    <!-- Top Bar on Menu -->
+    <div class="w-full flex items-center justify-between max-w-6xl">
+      <div class="rbx-panel px-4 py-2 rounded-2xl flex items-center gap-2.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+        <span class="text-xs sm:text-sm font-semibold text-sky-200">3D OPEN WORLD • v1.0</span>
+      </div>
+      <button id="menu-fullscreen-btn" class="rbx-panel rbx-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold text-slate-200 flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15"/></svg>
+        <span>เต็มจอ</span>
+      </button>
+    </div>
+
+    <!-- Center Title & Primary Buttons -->
+    <div class="flex flex-col items-center text-center my-auto max-w-lg w-full">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-500/25 border border-sky-300/40 text-sky-200 text-xs sm:text-sm font-bold tracking-widest uppercase mb-3 shadow-lg">
+        ROBLOX FISH IT INSPIRED 3D
+      </div>
+      <h1 class="text-5xl sm:text-7xl font-extrabold tracking-tight text-white text-stroke leading-none mb-2">
+        FISHING<br/>
+        <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-200 to-emerald-300">PARADISE</span>
+      </h1>
+      <p class="text-sky-100/90 text-sm sm:text-base font-medium mb-8 drop-shadow">ออกสำรวจหมู่เกาะ ตกปลาระดับตำนาน และอัปเกรดคันเบ็ดคู่ใจ</p>
+
+      <div class="flex flex-col gap-3.5 w-64 sm:w-72">
+        <button id="btn-play" class="rbx-btn rbx-btn-green py-4 px-8 rounded-2xl text-xl sm:text-2xl font-extrabold tracking-wider text-white flex items-center justify-center gap-3">
+          <svg class="w-7 h-7 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <span>PLAY</span>
+        </button>
+        <div class="grid grid-cols-2 gap-3">
+          <button id="btn-menu-settings" class="rbx-btn rbx-btn-blue py-3 px-4 rounded-2xl text-sm sm:text-base font-bold text-white flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <span>SETTINGS</span>
+          </button>
+          <button id="btn-menu-about" class="rbx-btn rbx-btn-amber py-3 px-4 rounded-2xl text-sm sm:text-base font-bold text-white flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span>ABOUT</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer Hint -->
+    <div class="text-xs text-sky-200/75 font-medium text-center">
+      รองรับทั้ง PC (WASD + Mouse) และ มือถือ (Virtual Joystick + Touch)
+    </div>
+  </div>
+
+  <!-- Intro Splash Screen ("พัฒนาโดย ภีม") -->
+  <div id="intro-splash" class="hidden fixed inset-0 z-40 bg-slate-950/95 flex flex-col items-center justify-center p-6 pointer-events-none transition-opacity duration-700">
+    <div id="intro-text-box" class="opacity-0 scale-90 transition-all duration-1000 ease-out text-center">
+      <div class="w-16 h-1 bg-gradient-to-r from-transparent via-sky-400 to-transparent mx-auto mb-5 rounded-full"></div>
+      <h2 class="text-4xl sm:text-6xl font-extrabold text-white creator-glow tracking-wide">
+        พัฒนาโดย ภีม
+      </h2>
+      <p class="text-sky-300/80 text-sm sm:text-base mt-3 tracking-widest uppercase">FISHING PARADISE STUDIO</p>
+      <div class="w-16 h-1 bg-gradient-to-r from-transparent via-emerald-400 to-transparent mx-auto mt-5 rounded-full"></div>
+    </div>
+  </div>
+
+  <!-- Portrait Orientation Recommendation Banner (Mobile) -->
+  <div id="portrait-hint" class="hidden fixed top-2 left-1/2 -translate-x-1/2 z-40 bg-amber-500/95 text-slate-950 px-3.5 py-1 rounded-full text-xs font-extrabold shadow-lg items-center gap-1.5 pointer-events-none">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3"/></svg>
+    <span>แนะนำให้หมุนจอแนวนอนเพื่อประสบการณ์ที่ดีที่สุด</span>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="game-hud" class="hidden fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-3 sm:p-5">
+    
+    <!-- Top HUD Bar -->
+    <div class="flex items-start justify-between gap-2 w-full">
+      <!-- Left: Player Stats (Level, EXP, Coins, Zone & Weather) -->
+      <div class="flex flex-col gap-2 pointer-events-auto">
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Coins Pill -->
+          <div class="rbx-panel px-3.5 py-1.5 rounded-2xl flex items-center gap-2">
+            <div class="w-6 h-6 rounded-full bg-amber-400 border-2 border-yellow-200 flex items-center justify-center text-slate-950 font-black text-xs shadow">$</div>
+            <span id="hud-coins" class="text-base sm:text-lg font-extrabold text-amber-300 tracking-wide">0</span>
+          </div>
+
+          <!-- Level & EXP Pill -->
+          <div class="rbx-panel px-3.5 py-1.5 rounded-2xl flex items-center gap-2.5">
+            <div class="px-2 py-0.5 rounded-lg bg-sky-500/30 border border-sky-400/50 text-sky-300 text-xs font-extrabold">
+              LV.<span id="hud-level">1</span>
+            </div>
+            <div class="w-20 sm:w-28 h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+              <div id="hud-exp-bar" class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Current Zone & Time/Weather Indicator -->
+        <div class="flex items-center gap-2">
+          <div class="rbx-panel px-3 py-1 rounded-xl flex items-center gap-2 text-xs font-bold text-emerald-300">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="hud-zone">เกาะเริ่มต้น (Starter Island)</span>
+          </div>
+          <div class="rbx-panel px-2.5 py-1 rounded-xl text-xs font-semibold text-sky-200" id="hud-weather">
+            กลางวัน • แดดสดใส
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Quick Menu Buttons (Bag, Shop, Index, Quests, Map, Pause/Settings) -->
+      <div class="flex flex-wrap justify-end gap-1.5 sm:gap-2 pointer-events-auto">
+        <button id="hud-btn-bag" class="rbx-panel rbx-btn p-2.5 sm:px-3.5 sm:py-2 rounded-2xl flex items-center gap-1.5 text-xs sm:text-sm font-bold text-amber-200" title="กระเป๋าปลา (B)">
+          <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z"/></svg>
+          <span class="hidden md:inline">กระเป๋า</span>
+          <span id="hud-bag-count" class="px-1.5 py-0.2 bg-amber-500/30 rounded-md text-[11px] text-amber-300">0</span>
+        </button>
+
+        <button id="hud-btn-shop" class="rbx-panel rbx-btn p-2.5 sm:px-3.5 sm:py-2 rounded-2xl flex items-center gap-1.5 text-xs sm:text-sm font-bold text-emerald-200" title="ร้านค้าคันเบ็ดและเหยื่อ">
+          <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 21v-7.5a.75.75 0 01.75-.75h3a.75.75 0 01.75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349m-16.5 11.65V9.35m0 0a3.001 3.001 0 003.75-.615A2.993 2.993 0 009.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 002.25 1.016c.896 0 1.7-.393 2.25-1.016a3.001 3.001 0 003.75.614m-16.5 0a3.004 3.004 0 01-.621-4.72L4.318 3.44A1.5 1.5 0 015.378 3h13.243a1.5 1.5 0 011.06.44l1.19 1.189a3 3 0 01-.621 4.72"/></svg>
+          <span class="hidden md:inline">ร้านค้า</span>
+        </button>
+
+        <button id="hud-btn-index" class="rbx-panel rbx-btn p-2.5 sm:px-3.5 sm:py-2 rounded-2xl flex items-center gap-1.5 text-xs sm:text-sm font-bold text-sky-200" title="สมุดสะสมปลา">
+          <svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/></svg>
+          <span class="hidden md:inline">สมุดปลา</span>
+        </button>
+
+        <button id="hud-btn-quests" class="rbx-panel rbx-btn p-2.5 sm:px-3.5 sm:py-2 rounded-2xl flex items-center gap-1.5 text-xs sm:text-sm font-bold text-purple-200 relative" title="ภารกิจและความสำเร็จ">
+          <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z"/></svg>
+          <span class="hidden md:inline">ภารกิจ</span>
+          <span id="quest-badge" class="hidden w-2.5 h-2.5 rounded-full bg-rose-500 absolute -top-0.5 -right-0.5"></span>
+        </button>
+
+        <button id="hud-btn-islands" class="rbx-panel rbx-btn p-2.5 sm:px-3.5 sm:py-2 rounded-2xl flex items-center gap-1.5 text-xs sm:text-sm font-bold text-cyan-200" title="แผนที่เกาะ">
+          <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 00-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0z"/></svg>
+          <span class="hidden md:inline">เกาะ</span>
+        </button>
+
+        <button id="hud-btn-settings" class="rbx-panel rbx-btn p-2.5 rounded-2xl text-slate-200" title="ตั้งค่า / หยุดเกม">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Center Floating Notifications, Interaction Prompt & Fishing Minigame -->
+    <div class="flex flex-col items-center justify-center my-auto relative">
+      
+      <!-- Toast Banner -->
+      <div id="toast-banner" class="hidden rbx-panel px-5 py-2.5 rounded-2xl text-sm sm:text-base font-bold text-white shadow-2xl mb-3 transition-all">
+        แจ้งเตือน
+      </div>
+
+      <!-- Proximity Interaction Prompt (NPC / Shop / Boat) -->
+      <button id="interact-prompt" class="hidden pointer-events-auto rbx-btn rbx-btn-amber px-5 py-2.5 rounded-2xl font-extrabold text-sm sm:text-base text-slate-950 flex items-center gap-2 shadow-xl mb-2">
+        <span class="px-2 py-0.5 bg-slate-950 text-amber-300 rounded-lg text-xs">E</span>
+        <span id="interact-label">เปิดร้านค้า</span>
+      </button>
+
+      <!-- Bite Alert Indicator -->
+      <div id="bite-alert" class="hidden flex flex-col items-center animate-bite pointer-events-none">
+        <div class="w-16 h-16 rounded-full bg-rose-600 border-4 border-white flex items-center justify-center text-4xl font-black text-white shadow-[0_0_30px_rgba(244,63,94,0.95)]">
+          !
+        </div>
+        <span class="mt-1 px-3 py-0.5 rounded-full bg-slate-950/90 text-rose-300 text-xs font-extrabold tracking-wider uppercase">ปลากินเบ็ดแล้ว! กดดึง!</span>
+      </div>
+
+      <!-- ROBLOX FISH IT STYLE REELING MINIGAME -->
+      <div id="fishing-minigame" class="hidden pointer-events-auto rbx-panel p-4 sm:p-5 rounded-3xl w-72 sm:w-96 flex flex-col items-center gap-3 border-sky-400/50 shadow-[0_0_40px_rgba(14,165,233,0.35)]">
+        <div class="w-full flex items-center justify-between text-xs font-bold">
+          <span class="text-sky-300">ประคองแถบสีเขียวให้ตรงกับปลา!</span>
+          <span id="minigame-rarity-hint" class="px-2 py-0.5 rounded-md bg-slate-800 text-amber-300">กำลังสู้เบ็ด</span>
+        </div>
+
+        <!-- Horizontal Catch Track -->
+        <div id="mg-track" class="relative w-full h-10 bg-slate-950 rounded-2xl border-2 border-slate-700 overflow-hidden shadow-inner">
+          <!-- Player Controlled Green Catch Bar -->
+          <div id="mg-player-bar" class="absolute top-0.5 bottom-0.5 bg-gradient-to-r from-emerald-500/80 via-green-400/90 to-emerald-500/80 border-2 border-white rounded-xl transition-colors" style="left: 35%; width: 28%;"></div>
+          <!-- Moving Fish Target Marker -->
+          <div id="mg-fish-marker" class="absolute top-1 bottom-1 w-7 -ml-3.5 flex items-center justify-center transition-transform duration-75" style="left: 50%;">
+            <div class="w-7 h-7 rounded-full bg-amber-400 border-2 border-slate-950 shadow-md flex items-center justify-center">
+              <svg class="w-4 h-4 text-slate-950" fill="currentColor" viewBox="0 0 24 24"><path d="M12 4.5c4.5 0 8.5 3 10.5 7.5-2 4.5-6 7.5-10.5 7.5-3.2 0-6.1-1.5-8.1-3.9L1 17.5v-11l2.9 1.9C5.9 6 8.8 4.5 12 4.5zm3.5 6a1.5 1.5 0 100 3 1.5 1.5 0 000-3z"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Catch Progress Bar -->
+        <div class="w-full">
+          <div class="flex justify-between text-[11px] font-bold text-slate-300 mb-1">
+            <span>ความคืบหน้าการดึง</span>
+            <span id="mg-progress-text">35%</span>
+          </div>
+          <div class="w-full h-3.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700 p-0.5">
+            <div id="mg-progress-bar" class="h-full bg-gradient-to-r from-amber-400 via-emerald-400 to-cyan-400 rounded-full" style="width: 35%;"></div>
+          </div>
+        </div>
+
+        <button id="mg-hold-btn" class="rbx-btn rbx-btn-green w-full py-3 rounded-2xl text-base font-extrabold tracking-wide text-white">
+          กดค้าง / แตะรัว ๆ เพื่อดึงเบ็ด!
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom HUD: Equipped Rod Info + Mobile/Desktop Action Controls -->
+    <div class="flex items-end justify-between w-full gap-3">
+      
+      <!-- Bottom-Left: Virtual Joystick (Touch/Mobile) OR Desktop Key Hints -->
+      <div class="flex items-end gap-3">
+        <!-- Virtual Joystick Base -->
+        <div id="joystick-zone" class="pointer-events-auto relative w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-slate-900/55 border-2 border-white/20 backdrop-blur-sm flex items-center justify-center md:opacity-75">
+          <div id="joystick-knob" class="w-12 h-12 rounded-full bg-gradient-to-b from-white to-slate-300 border-2 border-sky-400 shadow-lg pointer-events-none transition-transform duration-75"></div>
+        </div>
+
+        <!-- Equipped Rod & Bait Status Card (Hidden on very small screens, shown sm+) -->
+        <div class="hidden sm:flex rbx-panel px-3.5 py-2.5 rounded-2xl flex-col gap-1 pointer-events-auto">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">คันเบ็ด:</span>
+            <span id="hud-rod-name" class="text-xs font-extrabold text-sky-300">Basic Rod</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">เหยื่อ:</span>
+            <span id="hud-bait-name" class="text-xs font-bold text-emerald-300">ไม่มีเหยื่อ</span>
+          </div>
+          <div class="text-[10px] text-slate-400 hidden lg:block mt-0.5">
+            WASD เดิน • Space กระโดด • ลากเมาส์หมุนกล้อง • คลิก ตกปลา
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom-Right: Action Buttons (Equip, Cast/Reel, Jump) -->
+      <div class="flex items-end gap-2.5 sm:gap-3 pointer-events-auto">
+        <!-- Equip / Unequip Rod Button -->
+        <button id="btn-equip" class="rbx-btn rbx-btn-blue h-14 sm:h-16 px-4 sm:px-5 rounded-2xl flex flex-col items-center justify-center font-extrabold text-white">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085"/></svg>
+          <span id="btn-equip-label" class="text-xs sm:text-sm">EQUIP</span>
+        </button>
+
+        <!-- Primary Fishing Action Button (CAST / PULL / CANCEL) -->
+        <button id="btn-fish-action" class="rbx-btn rbx-btn-green h-16 sm:h-20 px-6 sm:px-8 rounded-3xl flex flex-col items-center justify-center font-extrabold text-white shadow-xl">
+          <span id="btn-fish-main" class="text-base sm:text-xl tracking-wide">CAST</span>
+          <span id="btn-fish-sub" class="text-[10px] sm:text-xs text-emerald-100 font-semibold">เหวี่ยงเบ็ด</span>
+        </button>
+
+        <!-- Jump Button -->
+        <button id="btn-jump" class="rbx-btn rbx-panel h-14 w-14 sm:h-16 sm:w-16 rounded-2xl flex flex-col items-center justify-center font-extrabold text-white border-white/30">
+          <svg class="w-6 h-6 text-sky-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5"/></svg>
+          <span class="text-[10px] text-slate-300">JUMP</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FISH CATCH CELEBRATION MODAL -->
+  <div id="catch-modal" class="hidden fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="catch-card" class="rbx-panel rounded-3xl p-6 max-w-sm w-full text-center border-2 transition-all transform scale-95">
+      <div id="catch-rarity-badge" class="inline-block px-4 py-1 rounded-full text-xs font-extrabold uppercase tracking-widest mb-2">
+        COMMON
+      </div>
+      <h2 id="catch-fish-name" class="text-2xl sm:text-3xl font-extrabold text-white mb-1">ปลาการ์ตูน</h2>
+      <p id="catch-new-record" class="hidden text-xs font-bold text-amber-300 mb-2">ค้นพบสายพันธุ์ใหม่ / สถิติน้ำหนักใหม่!</p>
+
+      <!-- 2D/3D Fish Preview Canvas -->
+      <div class="w-44 h-32 mx-auto my-3 rounded-2xl bg-slate-900/90 border border-white/15 flex items-center justify-center overflow-hidden relative">
+        <canvas id="fish-preview-canvas" width="220" height="160"></canvas>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 my-4">
+        <div class="bg-slate-900/80 rounded-2xl p-2.5 border border-slate-700/70">
+          <div class="text-[11px] text-slate-400 font-bold">น้ำหนัก</div>
+          <div id="catch-weight" class="text-base sm:text-lg font-extrabold text-sky-300">1.25 kg</div>
+        </div>
+        <div class="bg-slate-900/80 rounded-2xl p-2.5 border border-slate-700/70">
+          <div class="text-[11px] text-slate-400 font-bold">ราคาประเมิน</div>
+          <div id="catch-value" class="text-base sm:text-lg font-extrabold text-amber-300">$45</div>
+        </div>
+      </div>
+
+      <div class="text-xs font-bold text-emerald-300 mb-4" id="catch-exp">+25 EXP</div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="btn-catch-keep" class="rbx-btn rbx-btn-blue py-3 rounded-2xl font-extrabold text-sm text-white">เก็บใส่กระเป๋า</button>
+        <button id="btn-catch-sell" class="rbx-btn rbx-btn-amber py-3 rounded-2xl font-extrabold text-sm text-slate-950">ขายทันที</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- UNIVERSAL MODAL CONTAINER (Bag, Shop, Index, Quests, Islands, Settings, About) -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="rbx-panel rounded-3xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between bg-slate-900/60">
+        <h3 id="modal-title" class="text-xl sm:text-2xl font-extrabold text-white">หน้าต่าง</h3>
+        <button id="modal-close" class="rbx-btn rbx-btn-red w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-white">✕</button>
+      </div>
+      <!-- Modal Body -->
+      <div id="modal-body" class="p-4 sm:p-6 overflow-y-auto flex-1 space-y-4">
+        <!-- Dynamic Content Injected Here -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js CDN with Fallback Detection -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
+          onerror="window.__threeLoadFailed = true;"></script>
+
+  <script>
+  (function() {
+    'use strict';
+
+    // =========================================================================
+    // 1. VERIFY THREE.JS & WEBGL AVAILABILITY
+    // =========================================================================
+    function showFatalError(msg) {
+      const errScreen = document.getElementById('error-screen');
+      const errMsg = document.getElementById('error-message');
+      const loadScreen = document.getElementById('loading-screen');
+      if (loadScreen) loadScreen.classList.add('hidden');
+      if (errMsg) errMsg.textContent = msg;
+      if (errScreen) errScreen.classList.remove('hidden');
+    }
+
+    if (window.__threeLoadFailed || typeof THREE === 'undefined') {
+      showFatalError('ไม่สามารถโหลดไลบรารี Three.js จาก CDN ได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วรีเฟรชหน้าเว็บ');
+      return;
+    }
+
+    // =========================================================================
+    // 2. PROCEDURAL WEB AUDIO SOUND SYNTHESIZER (NO EXTERNAL MP3s NEEDED)
+    // =========================================================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+      playTone(freq, type, duration, vol = 0.2, slideTo = null, delay = 0) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+        }
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.03);
+      }
+      playNoise(duration, vol = 0.15, filterFreq = 900) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const bufferSize = this.ctx.sampleRate * duration;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = filterFreq;
+        const gain = this.ctx.createGain();
+        const now = this.ctx.currentTime;
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+      }
+      cast() {
+        this.playTone(320, 'sine', 0.28, 0.18, 780);
+        this.playNoise(0.22, 0.12, 1400);
+      }
+      splash() {
+        this.playNoise(0.45, 0.25, 550);
+        this.playTone(190, 'sine', 0.25, 0.2, 75);
+      }
+      bite() {
+        this.playTone(680, 'triangle', 0.12, 0.25, 920, 0);
+        this.playTone(960, 'triangle', 0.16, 0.28, 1240, 0.1);
+      }
+      reelTick() {
+        this.playTone(460 + Math.random() * 140, 'square', 0.04, 0.06);
+      }
+      catchSuccess(isRarePlus) {
+        const notes = isRarePlus ? [523.25, 659.25, 783.99, 1046.5, 1318.5] : [523.25, 659.25, 783.99];
+        notes.forEach((n, idx) => {
+          this.playTone(n, 'triangle', 0.35, 0.22, null, idx * 0.09);
+        });
+      }
+      coin() {
+        this.playTone(987.77, 'sine', 0.1, 0.18, null, 0);
+        this.playTone(1318.51, 'sine', 0.25, 0.2, null, 0.07);
+      }
+      click() {
+        this.playTone(540, 'sine', 0.06, 0.12);
+      }
+    }
+    const SFX = new SoundEngine();
+
+    // =========================================================================
+    // 3. GAME DATA: RARITIES, RODS, BAITS, FISH ROSTER, ISLANDS, QUESTS
+    // =========================================================================
+    const RARITIES = {
+      Common:    { label: 'Common',    color: '#94a3b8', bg: 'bg-slate-600/40 text-slate-200 border-slate-400', mult: 1.0,  difficulty: 1.0 },
+      Uncommon:  { label: 'Uncommon',  color: '#4ade80', bg: 'bg-emerald-600/40 text-emerald-200 border-emerald-400', mult: 1.6, difficulty: 1.25 },
+      Rare:      { label: 'Rare',      color: '#38bdf8', bg: 'bg-sky-600/40 text-sky-200 border-sky-400', mult: 2.6, difficulty: 1.55 },
+      Epic:      { label: 'Epic',      color: '#c084fc', bg: 'bg-purple-600/40 text-purple-200 border-purple-400', mult: 4.5, difficulty: 1.9 },
+      Legendary: { label: 'Legendary', color: '#fbbf24', bg: 'bg-amber-500/40 text-amber-200 border-amber-300', mult: 8.5, difficulty: 2.3 },
+      Mythic:    { label: 'Mythic',    color: '#f43f5e', bg: 'bg-rose-600/40 text-rose-200 border-rose-400', mult: 16.0, difficulty: 2.75 },
+      Secret:    { label: 'Secret',    color: '#2dd4bf', bg: 'bg-teal-500/40 text-teal-100 border-teal-300', mult: 32.0, difficulty: 3.2 }
+    };
+
+    const RODS = [
+      { id: 'basic',  name: 'Basic Rod',  price: 0,     luck: 1.0, speed: 1.0, power: 1.0, color: 0x8b5a2b, tipColor: 0xcccccc, desc: 'คันเบ็ดเริ่มต้นสำหรับมือใหม่' },
+      { id: 'wooden', name: 'Wooden Rod', price: 150,   luck: 1.35, speed: 1.15, power: 1.2, color: 0xd97706, tipColor: 0xfef08a, desc: 'ไม้โอ๊คขัดเงา เหวี่ยงไวและเพิ่มโอกาสพบปลาหายาก' },
+      { id: 'steel',  name: 'Steel Rod',  price: 650,   luck: 1.85, speed: 1.35, power: 1.45, color: 0x64748b, tipColor: 0x38bdf8, desc: 'คันเบ็ดเหล็กกล้า แข็งแกร่ง ดึงปลาใหญ่ได้นิ่งขึ้น' },
+      { id: 'golden', name: 'Golden Rod', price: 2500,  luck: 2.6, speed: 1.6, power: 1.75, color: 0xfbbf24, tipColor: 0xffffff, desc: 'คันเบ็ดทองคำเปล่งประกาย ดึงดูดปลา Legendary' },
+      { id: 'mythic', name: 'Mythic Rod', price: 10000, luck: 4.0, speed: 2.0, power: 2.2, color: 0xa855f7, tipColor: 0x2dd4bf, desc: 'คันเบ็ดระดับตำนาน เพิ่มโอกาสพบ Mythic และ Secret สูงสุด' }
+    ];
+
+    const BAITS = [
+      { id: 'none',    name: 'ไม่มีเหยื่อ',       price: 0,   qty: Infinity, luckBonus: 0,   speedBonus: 0,   desc: 'ตกปลาด้วยเบ็ดเปล่า' },
+      { id: 'worm',    name: 'เหยื่อไส้เดือน (x10)', price: 40,  qty: 10,       luckBonus: 0.3, speedBonus: 0.2, desc: 'ปลากินเบ็ดเร็วขึ้น +20%' },
+      { id: 'shrimp',  name: 'กุ้งสดเรืองแสง (x10)', price: 140, qty: 10,       luckBonus: 0.8, speedBonus: 0.35, desc: 'เพิ่มโชค +80% เหมาะสำหรับปลา Rare-Epic' },
+      { id: 'mystic',  name: 'หัวเชื้อคริสตัล (x5)', price: 450, qty: 5,        luckBonus: 1.8, speedBonus: 0.5, desc: 'ดึงดูดสัตว์ทะเลระดับ Mythic และ Secret' }
+    ];
+
+    const ISLANDS = [
+      { id: 'starter', name: 'เกาะเริ่มต้น (Starter Island)', reqLevel: 1, unlockCost: 0,    x: 0,   z: 0,   radius: 34, color: 0x4ade80, desc: 'ชายหาดแสนสงบ ท่าเรือไม้ และตลาดปลาครบวงจร' },
+      { id: 'coral',   name: 'เกาะปะการัง (Coral Atoll)',     reqLevel: 3, unlockCost: 300,  x: 92,  z: -48, radius: 26, color: 0xf472b6, desc: 'แนวปะการังน้ำตื้น แหล่งรวมปลาสีสันสดใสและปลาหายาก' },
+      { id: 'abyss',   name: 'ร่องน้ำลึก (Abyssal Reef)',     reqLevel: 6, unlockCost: 1200, x: -95, z: -65, radius: 28, color: 0x60a5fa, desc: 'น่านน้ำลึกสีคราม ที่อยู่อาศัยของฉลามและสัตว์ประหลาดทะเล' },
+      { id: 'mystic',  name: 'ทะเลสาบเร้นลับ (Mystic Lagoon)', reqLevel: 10, unlockCost: 4000, x: 10, z: -135, radius: 30, color: 0xc084fc, desc: 'เกาะศักดิ์สิทธิ์แห่งตำนาน แหล่งกบดานของ Secret Leviathan' }
+    ];
+
+    const FISH_SPECIES = [
+      // Common
+      { id: 'sardine',    name: 'ปลาซาร์ดีน (Sardine)',         rarity: 'Common',    minW: 0.2,  maxW: 0.8,   basePrice: 12,  chance: 28, zone: 'any',     color: 0x93c5fd, belly: 0xf8fafc, shape: 'slim' },
+      { id: 'clownfish',  name: 'ปลาการ์ตูน (Clownfish)',       rarity: 'Common',    minW: 0.15, maxW: 0.5,   basePrice: 18,  chance: 24, zone: 'any',     color: 0xf97316, belly: 0xffffff, shape: 'round' },
+      { id: 'mackerel',   name: 'ปลาทูทะเล (Mackerel)',         rarity: 'Common',    minW: 0.5,  maxW: 1.8,   basePrice: 15,  chance: 22, zone: 'any',     color: 0x38bdf8, belly: 0xe2e8f0, shape: 'slim' },
+      { id: 'anchovy',    name: 'ปลากะตัก (Anchovy)',           rarity: 'Common',    minW: 0.1,  maxW: 0.4,   basePrice: 14,  chance: 20, zone: 'any',     color: 0xa5f3fc, belly: 0xffffff, shape: 'slim' },
+      // Uncommon
+      { id: 'snapper',    name: 'ปลากะพงแดง (Red Snapper)',     rarity: 'Uncommon',  minW: 1.2,  maxW: 4.5,   basePrice: 24,  chance: 15, zone: 'any',     color: 0xef4444, belly: 0xfecaca, shape: 'round' },
+      { id: 'puffer',     name: 'ปลาปักเป้าหนาม (Pufferfish)',   rarity: 'Uncommon',  minW: 0.8,  maxW: 2.5,   basePrice: 30,  chance: 13, zone: 'coral',   color: 0xfacc15, belly: 0xfef9c3, shape: 'puffer' },
+      { id: 'parrotfish', name: 'ปลานกแก้ว (Parrotfish)',        rarity: 'Uncommon',  minW: 1.5,  maxW: 5.0,   basePrice: 28,  chance: 14, zone: 'coral',   color: 0x10b981, belly: 0x6ee7b7, shape: 'round' },
+      { id: 'flounder',   name: 'ปลาตาเดียว (Flounder)',         rarity: 'Uncommon',  minW: 1.0,  maxW: 3.5,   basePrice: 26,  chance: 12, zone: 'starter', color: 0xb45309, belly: 0xfde68a, shape: 'flat' },
+      // Rare
+      { id: 'tuna',       name: 'ปลาทูน่าครีบน้ำเงิน (Bluefin Tuna)', rarity: 'Rare', minW: 8.0,  maxW: 35.0,  basePrice: 22,  chance: 8,  zone: 'any',     color: 0x1d4ed8, belly: 0xdbeafe, shape: 'bulky' },
+      { id: 'eel',        name: 'ปลาไหลไฟฟ้า (Electric Eel)',     rarity: 'Rare',      minW: 3.0,  maxW: 12.0,  basePrice: 48,  chance: 7,  zone: 'coral',   color: 0x06b6d4, belly: 0xfef08a, shape: 'long' },
+      { id: 'lionfish',   name: 'ปลาสิงโตครีบงาม (Lionfish)',     rarity: 'Rare',      minW: 1.2,  maxW: 3.8,   basePrice: 75,  chance: 7,  zone: 'coral',   color: 0xdc2626, belly: 0xffffff, shape: 'spiky' },
+      { id: 'barracuda',  name: 'ปลาสากยักษ์ (Barracuda)',       rarity: 'Rare',      minW: 5.0,  maxW: 18.0,  basePrice: 36,  chance: 7.5,zone: 'abyss',   color: 0x64748b, belly: 0xf1f5f9, shape: 'long' },
+      // Epic
+      { id: 'swordfish',  name: 'ปลากระโทงแทงดาบ (Swordfish)',   rarity: 'Epic',      minW: 25.0, maxW: 90.0,  basePrice: 28,  chance: 4.2,zone: 'abyss',   color: 0x3b82f6, belly: 0xe0f2fe, shape: 'sword' },
+      { id: 'manta',      name: 'ปลากระเบนราหู (Manta Ray)',     rarity: 'Epic',      minW: 40.0, maxW: 140.0, basePrice: 24,  chance: 3.8,zone: 'coral',   color: 0x312e81, belly: 0xe2e8f0, shape: 'flat' },
+      { id: 'angler',     name: 'ปลาแองเกลอร์น้ำลึก (Abyssal Angler)', rarity: 'Epic', minW: 6.0,  maxW: 22.0,  basePrice: 95,  chance: 3.5,zone: 'abyss',   color: 0x4c1d95, belly: 0x22d3ee, shape: 'puffer' },
+      // Legendary
+      { id: 'hammerhead', name: 'ฉลามหัวค้อน (Hammerhead Shark)', rarity: 'Legendary', minW: 80.0, maxW: 260.0, basePrice: 32,  chance: 1.8,zone: 'abyss',   color: 0x475569, belly: 0xf8fafc, shape: 'shark' },
+      { id: 'goldenkoi',  name: 'ปลาคาร์ปทองคำจักรพรรดิ (Golden Koi)', rarity: 'Legendary', minW: 5.0, maxW: 18.0, basePrice: 380, chance: 1.6,zone: 'mystic',  color: 0xfbbf24, belly: 0xfef08a, shape: 'round' },
+      { id: 'oarfish',    name: 'ปลาพญานาค (Giant Oarfish)',     rarity: 'Legendary', minW: 50.0, maxW: 180.0, basePrice: 45,  chance: 1.5,zone: 'abyss',   color: 0xe2e8f0, belly: 0xf43f5e, shape: 'long' },
+      // Mythic
+      { id: 'megalodon',  name: 'ฉลามเมกาโลดอน (Megalodon)',     rarity: 'Mythic',    minW: 300,  maxW: 950,   basePrice: 38,  chance: 0.65,zone: 'abyss',  color: 0x881337, belly: 0xfecdd3, shape: 'shark' },
+      { id: 'celestial',  name: 'วาฬดาราจักร (Celestial Whale)',  rarity: 'Mythic',    minW: 500,  maxW: 1500,  basePrice: 30,  chance: 0.55,zone: 'mystic', color: 0x6d28d9, belly: 0x67e8f9, shape: 'bulky' },
+      // Secret
+      { id: 'leviathan',  name: 'มังกรสมุทรคริสตัล (Crystal Leviathan)', rarity: 'Secret', minW: 800, maxW: 2500, basePrice: 55, chance: 0.22,zone: 'mystic', color: 0x14b8a6, belly: 0xa7f3d0, shape: 'long' },
+      { id: 'voidkraken', name: 'คราเคนแห่งห้วงมิติ (Void Kraken)', rarity: 'Secret', minW: 1000, maxW: 3200, basePrice: 50, chance: 0.18,zone: 'any',    color: 0x1e1b4b, belly: 0xf472b6, shape: 'spiky' }
+    ];
+
+    const QUEST_TEMPLATES = [
+      { id: 'q_catch5',   title: 'นักตกปลามือใหม่',       desc: 'ตกปลาให้ได้ 5 ตัว',               type: 'catch_count', target: 5,  rewardCoins: 120, rewardExp: 80 },
+      { id: 'q_catch15',  title: 'ชาวประมงผู้ขยันขันแข็ง', desc: 'ตกปลาให้ได้ 15 ตัว',              type: 'catch_count', target: 15, rewardCoins: 350, rewardExp: 200 },
+      { id: 'q_rare1',    title: 'ล่าปลาหายาก',           desc: 'จับปลาระดับ Rare ขึ้นไป 1 ตัว',   type: 'catch_rare',  target: 1,  rewardCoins: 280, rewardExp: 160 },
+      { id: 'q_sell300',  title: 'พ่อค้าตลาดปลา',         desc: 'ทำรายได้จากการขายปลาครบ $300',    type: 'earn_coins',  target: 300,rewardCoins: 250, rewardExp: 150 },
+      { id: 'q_epic1',    title: 'ผู้พิชิตท้องทะเล',       desc: 'จับปลาระดับ Epic ขึ้นไป 1 ตัว',   type: 'catch_epic',  target: 1,  rewardCoins: 900, rewardExp: 450 }
+    ];
+
+    const ACHIEVEMENTS = [
+      { id: 'ach_first',   name: 'ก้าวแรกสู่ทะเล',      desc: 'ตกปลาตัวแรกได้สำเร็จ',           check: s => s.stats.totalCaught >= 1 },
+      { id: 'ach_50',      name: 'เซียนเบ็ดมือทอง',     desc: 'ตกปลาสะสมครบ 50 ตัว',            check: s => s.stats.totalCaught >= 50 },
+      { id: 'ach_rich',    name: 'เศรษฐีเกาะสวรรค์',    desc: 'มีเงินสะสมครบ $5,000',           check: s => s.stats.totalEarned >= 5000 },
+      { id: 'ach_leg',     name: 'ผู้ล่าตำนาน',         desc: 'จับปลาระดับ Legendary ขึ้นไป',   check: s => s.stats.legendaryPlus >= 1 },
+      { id: 'ach_secret',  name: 'ผู้ค้นพบความลับสมุทร', desc: 'จับปลาระดับ Secret ได้สำเร็จ',   check: s => s.stats.secretCaught >= 1 },
+      { id: 'ach_rod',     name: 'นักสะสมอุปกรณ์',      desc: 'เป็นเจ้าของคันเบ็ด 3 คันขึ้นไป', check: s => s.ownedRods.length >= 3 }
+    ];
+
+    // =========================================================================
+    // 4. PLAYER STATE & LOCALSTORAGE SAVE SYSTEM
+    // =========================================================================
+    const SAVE_KEY = 'fishing_paradise_save_v1';
+
+    function createDefaultState() {
+      return {
+        coins: 50,
+        level: 1,
+        exp: 0,
+        equippedRod: 'basic',
+        ownedRods: ['basic'],
+        equippedBait: 'none',
+        baits: { worm: 3, shrimp: 0, mystic: 0 },
+        currentIsland: 'starter',
+        unlockedIslands: ['starter'],
+        inventory: [],
+        bestiary: {}, // fishId -> { count, maxWeight }
+        quests: {
+          catch_count: 0,
+          catch_rare: 0,
+          earn_coins: 0,
+          catch_epic: 0,
+          claimed: []
+        },
+        stats: {
+          totalCaught: 0,
+          totalEarned: 0,
+          legendaryPlus: 0,
+          secretCaught: 0
+        },
+        settings: {
+          quality: 'high', // low, medium, high
+          sound: true,
+          camSensitivity: 1.0
+        }
+      };
+    }
+
+    let state = createDefaultState();
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const def = createDefaultState();
+          state = {
+            ...def,
+            ...parsed,
+            baits: { ...def.baits, ...(parsed.baits || {}) },
+            quests: { ...def.quests, ...(parsed.quests || {}) },
+            stats: { ...def.stats, ...(parsed.stats || {}) },
+            settings: { ...def.settings, ...(parsed.settings || {}) }
+          };
+        }
+      } catch (e) {
+        console.warn('Save load failed, using default state.', e);
+      }
+      SFX.enabled = state.settings.sound;
+    }
+
+    function saveGame() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Save write failed.', e);
+      }
+    }
+
+    loadGame();
+
+    function getExpForNextLevel(lv) {
+      return Math.floor(100 * Math.pow(1.28, lv - 1));
+    }
+
+    function addExp(amount) {
+      state.exp += amount;
+      let leveledUp = false;
+      while (state.exp >= getExpForNextLevel(state.level)) {
+        state.exp -= getExpForNextLevel(state.level);
+        state.level++;
+        leveledUp = true;
+      }
+      if (leveledUp) {
+        showToast(`เลเวลอัป! ตอนนี้คุณอยู่ Level ${state.level}`);
+        SFX.catchSuccess(true);
+      }
+      updateHUD();
+      saveGame();
+    }
+
+    // =========================================================================
+    // 5. THREE.JS 3D SCENE, LIGHTING, OCEAN SHADER, ISLANDS & CHARACTER
+    // =========================================================================
+    const canvas = document.getElementById('game-canvas');
+    let renderer, scene, camera;
+    let sunLight, hemiLight, ambientLight;
+    let oceanMesh, oceanGeo, oceanBasePos;
+    let clock = new THREE.Clock();
+
+    // World Objects & Colliders
+    const colliders = []; // { x, z, r } circular obstacles
+    const animatedTrees = [];
+    const worldBoats = [];
+    const npcEntities = [];
+    const fishingSpots = []; // { x, z, zone, label }
+    const waterRipples = [];
+    const splashParticles = [];
+    const rainParticles = [];
+
+    // Game Mode & Fishing State
+    let gamePhase = 'loading'; // 'loading' | 'menu' | 'intro' | 'playing'
+    let rodEquipped = false;
+    let fishingState = 'idle'; // 'idle' | 'casting' | 'waiting' | 'bite' | 'minigame' | 'caught'
+    let fishTimer = 0;
+    let currentHookedFish = null;
+    let lastCaughtEntry = null;
+
+    // Minigame state
+    let mgPlayerPos = 35; // 0..100
+    let mgPlayerWidth = 28;
+    let mgFishPos = 50;
+    let mgFishTarget = 50;
+    let mgFishTimer = 0;
+    let mgProgress = 35;
+    let mgHolding = false;
+
+    // Day/Night & Weather
+    let worldTime = 0.28; // 0..1 (0.25 = morning, 0.5 = noon, 0.75 = sunset, 0.0 = midnight)
+    const WEATHERS = [
+      { id: 'clear',  name: 'แดดสดใส',    rain: false, fogDensity: 0.0022 },
+      { id: 'sunset', name: 'แสงทองยามเย็น', rain: false, fogDensity: 0.0028 },
+      { id: 'rain',   name: 'ฝนตกโปรยปราย', rain: true,  fogDensity: 0.0045 }
+    ];
+    let currentWeatherIdx = 0;
+    let weatherTimer = 0;
+
+    // Player Physics & Camera
+    const player = {
+      group: null,
+      head: null,
+      torso: null,
+      leftArm: null,
+      rightArm: null,
+      leftLeg: null,
+      rightLeg: null,
+      rodGroup: null,
+      rodTip: null,
+      heldFishGroup: null,
+      pos: new THREE.Vector3(0, 2.2, 12),
+      vel: new THREE.Vector3(0, 0, 0),
+      rotY: Math.PI,
+      onGround: false,
+      animTime: 0
+    };
+
+    // Bobber & Fishing Line
+    let bobberMesh, fishingLine;
+    let bobberPos = new THREE.Vector3();
+    let bobberStart = new THREE.Vector3();
+    let bobberTarget = new THREE.Vector3();
+    let castProgress = 0;
+
+    // Camera Orbit State
+    const camState = {
+      yaw: 0,
+      pitch: 0.35,
+      distance: 11.5,
+      targetPos: new THREE.Vector3(0, 3, 12)
+    };
+
+    // Input State
+    const keys = {};
+    const joyInput = { x: 0, y: 0, active: false, id: null };
+
+    function initThree() {
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: state.settings.quality !== 'low', powerPreference: 'high-performance' });
+      } catch (e) {
+        showFatalError('เบราว์เซอร์ของคุณไม่รองรับ WebGL กรุณาเปิดใช้งาน Hardware Acceleration');
+        return false;
+      }
+
+      applyGraphicsQuality();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x60a5fa);
+      scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0022);
+
+      camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 550);
+      camera.position.set(0, 18, 42);
+
+      // Lighting
+      hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x0f766e, 0.85);
+      scene.add(hemiLight);
+
+      ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
+      scene.add(ambientLight);
+
+      sunLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
+      sunLight.position.set(65, 95, 45);
+      sunLight.castShadow = state.settings.quality !== 'low';
+      sunLight.shadow.mapSize.width = state.settings.quality === 'high' ? 2048 : 1024;
+      sunLight.shadow.mapSize.height = state.settings.quality === 'high' ? 2048 : 1024;
+      sunLight.shadow.camera.near = 10;
+      sunLight.shadow.camera.far = 260;
+      const d = 95;
+      sunLight.shadow.camera.left = -d;
+      sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d;
+      sunLight.shadow.camera.bottom = -d;
+      sunLight.shadow.bias = -0.0005;
+      scene.add(sunLight);
+
+      buildOcean();
+      buildWorld();
+      buildPlayerCharacter();
+      buildFishingGear();
+      buildRainSystem();
+
+      return true;
+    }
+
+    function applyGraphicsQuality() {
+      if (!renderer) return;
+      const q = state.settings.quality;
+      const pr = q === 'low' ? 1 : (q === 'medium' ? Math.min(window.devicePixelRatio, 1.5) : Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(pr);
+      renderer.shadowMap.enabled = q !== 'low';
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      if (sunLight) sunLight.castShadow = q !== 'low';
+    }
+
+    // -------------------------------------------------------------------------
+    // OCEAN WITH DYNAMIC VERTEX WAVES & SPECULAR REFLECTIONS
+    // -------------------------------------------------------------------------
+    function buildOcean() {
+      const segs = state.settings.quality === 'low' ? 48 : 84;
+      oceanGeo = new THREE.PlaneGeometry(650, 650, segs, segs);
+      oceanGeo.rotateX(-Math.PI / 2);
+      oceanBasePos = Float32Array.from(oceanGeo.attributes.position.array);
+
+      const oceanMat = new THREE.MeshStandardMaterial({
+        color: 0x0284c7,
+        emissive: 0x0369a1,
+        emissiveIntensity: 0.22,
+        roughness: 0.16,
+        metalness: 0.55,
+        flatShading: true
+      });
+
+      oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+      oceanMesh.receiveShadow = true;
+      scene.add(oceanMesh);
+    }
+
+    function getWaterHeight(x, z, t) {
+      return Math.sin(x * 0.12 + t * 2.1) * 0.22 + Math.cos(z * 0.14 + t * 1.7) * 0.22;
+    }
+
+    // -------------------------------------------------------------------------
+    // PROCEDURAL 3D ISLANDS, DOCKS, SHOPS, NPCs, TREES, BOATS
+    // -------------------------------------------------------------------------
+    function createPalmTree(x, y, z, scale = 1) {
+      const group = new THREE.Group();
+      group.position.set(x, y, z);
+      group.scale.setScalar(scale);
+
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 });
+      let curY = 0;
+      let curX = 0;
+      for (let i = 0; i < 6; i++) {
+        const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.32 - i * 0.03, 0.38 - i * 0.03, 1.35, 7), trunkMat);
+        seg.position.set(curX, curY + 0.65, 0);
+        seg.rotation.z = -0.08 * i;
+        seg.castShadow = true;
+        seg.receiveShadow = true;
+        group.add(seg);
+        curY += 1.25;
+        curX += 0.11 * i;
+      }
+
+      const crown = new THREE.Group();
+      crown.position.set(curX, curY, 0);
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.6, side: THREE.DoubleSide });
+      for (let i = 0; i < 7; i++) {
+        const angle = (i / 7) * Math.PI * 2;
+        const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.12, 3.2), leafMat);
+        leaf.position.set(Math.sin(angle) * 1.4, -0.1, Math.cos(angle) * 1.4);
+        leaf.rotation.y = angle;
+        leaf.rotation.x = 0.42;
+        leaf.castShadow = true;
+        crown.add(leaf);
+      }
+      // Coconuts
+      const cocoMat = new THREE.MeshStandardMaterial({ color: 0x451a03 });
+      for (let c = 0; c < 3; c++) {
+        const coco = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), cocoMat);
+        coco.position.set(Math.cos(c * 2.1) * 0.32, -0.25, Math.sin(c * 2.1) * 0.32);
+        crown.add(coco);
+      }
+      group.add(crown);
+      scene.add(group);
+      animatedTrees.push({ crown, phase: Math.random() * Math.PI * 2 });
+      colliders.push({ x, z, r: 0.65 * scale });
+    }
+
+    function createRock(x, y, z, scale = 1) {
+      const geo = new THREE.DodecahedronGeometry(1.4 * scale, 0);
+      const mat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.88, flatShading: true });
+      const rock = new THREE.Mesh(geo, mat);
+      rock.position.set(x, y + 0.6 * scale, z);
+      rock.rotation.set(Math.random(), Math.random(), Math.random());
+      rock.castShadow = true;
+      rock.receiveShadow = true;
+      scene.add(rock);
+      colliders.push({ x, z, r: 1.25 * scale });
+    }
+
+    function createShopBuilding(x, y, z, rotY, roofColor, wallColor, signColor) {
+      const group = new THREE.Group();
+      group.position.set(x, y, z);
+      group.rotation.y = rotY;
+
+      // Wooden deck floor
+      const deck = new THREE.Mesh(
+        new THREE.BoxGeometry(7.2, 0.4, 5.4),
+        new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.85 })
+      );
+      deck.position.y = 0.2;
+      deck.receiveShadow = true;
+      group.add(deck);
+
+      // Back Wall & Counter
+      const backWall = new THREE.Mesh(
+        new THREE.BoxGeometry(6.6, 3.4, 0.4),
+        new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.75 })
+      );
+      backWall.position.set(0, 2.0, -2.1);
+      backWall.castShadow = true;
+      backWall.receiveShadow = true;
+      group.add(backWall);
+
+      const counter = new THREE.Mesh(
+        new THREE.BoxGeometry(6.4, 1.2, 1.1),
+        new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.7 })
+      );
+      counter.position.set(0, 0.9, 1.2);
+      counter.castShadow = true;
+      counter.receiveShadow = true;
+      group.add(counter);
+
+      // Pillars
+      const pillarMat = new THREE.MeshStandardMaterial({ color: 0x78350f });
+      [[-3.1, 1.9], [3.1, 1.9], [-3.1, -2.1], [3.1, -2.1]].forEach(([px, pz]) => {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.8, 0.35), pillarMat);
+        p.position.set(px, 2.1, pz);
+        p.castShadow = true;
+        group.add(p);
+      });
+
+      // Sloped Roof
+      const roof = new THREE.Mesh(
+        new THREE.ConeGeometry(5.6, 2.2, 4),
+        new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.65, flatShading: true })
+      );
+      roof.position.set(0, 4.9, 0);
+      roof.rotation.y = Math.PI / 4;
+      roof.castShadow = true;
+      group.add(roof);
+
+      // Glowing Signboard
+      const sign = new THREE.Mesh(
+        new THREE.BoxGeometry(3.6, 0.85, 0.25),
+        new THREE.MeshStandardMaterial({ color: signColor, emissive: signColor, emissiveIntensity: 0.35 })
+      );
+      sign.position.set(0, 3.6, 2.2);
+      group.add(sign);
+
+      scene.add(group);
+      colliders.push({ x, z, r: 3.3 });
+    }
+
+    function createNPC(x, y, z, rotY, shirtColor, hatColor, role, label) {
+      const group = new THREE.Group();
+      group.position.set(x, y, z);
+      group.rotation.y = rotY;
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xfcd34d });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColor });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a });
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.3, 0.6), shirtMat);
+      torso.position.y = 1.65;
+      torso.castShadow = true;
+      group.add(torso);
+
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.85), skinMat);
+      head.position.y = 2.75;
+      head.castShadow = true;
+      group.add(head);
+
+      const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.85, 0.35, 12), new THREE.MeshStandardMaterial({ color: hatColor }));
+      hat.position.y = 3.25;
+      group.add(hat);
+
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.0, 0.5), pantsMat);
+      legL.position.set(-0.28, 0.5, 0);
+      const legR = legL.clone();
+      legR.position.x = 0.28;
+      group.add(legL, legR);
+
+      // Floating Quest/Shop Beacon Ring above NPC
+      const marker = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.32, 0),
+        new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 0.6 })
+      );
+      marker.position.y = 4.1;
+      group.add(marker);
+
+      scene.add(group);
+      npcEntities.push({ group, marker, x, y, z, role, label, phase: Math.random() * 6 });
+      colliders.push({ x, z, r: 0.8 });
+    }
+
+    function createWoodenPier(x, z, length, rotY) {
+      const pier = new THREE.Group();
+      pier.position.set(x, 0.95, z);
+      pier.rotation.y = rotY;
+
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.85 });
+      const postMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.9 });
+
+      const planks = Math.floor(length / 1.1);
+      for (let i = 0; i < planks; i++) {
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.24, 0.95), woodMat);
+        plank.position.set(0, 0, i * 1.1);
+        plank.castShadow = true;
+        plank.receiveShadow = true;
+        pier.add(plank);
+
+        if (i % 3 === 0) {
+          [-1.65, 1.65].forEach(px => {
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 2.4, 8), postMat);
+            post.position.set(px, -0.4, i * 1.1);
+            post.castShadow = true;
+            pier.add(post);
+          });
+        }
+      }
+      scene.add(pier);
+    }
+
+    function createBoat(x, z, rotY, hullColor) {
+      const boat = new THREE.Group();
+      boat.position.set(x, 0.2, z);
+      boat.rotation.y = rotY;
+
+      const hull = new THREE.Mesh(
+        new THREE.BoxGeometry(3.2, 1.0, 6.8),
+        new THREE.MeshStandardMaterial({ color: hullColor, roughness: 0.5 })
+      );
+      hull.position.y = 0.3;
+      hull.castShadow = true;
+      boat.add(hull);
+
+      const deck = new THREE.Mesh(
+        new THREE.BoxGeometry(2.7, 0.2, 6.0),
+        new THREE.MeshStandardMaterial({ color: 0xd97706 })
+      );
+      deck.position.y = 0.82;
+      boat.add(deck);
+
+      const mast = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.12, 0.15, 5.2, 8),
+        new THREE.MeshStandardMaterial({ color: 0x78350f })
+      );
+      mast.position.set(0, 3.2, -0.5);
+      boat.add(mast);
+
+      const sail = new THREE.Mesh(
+        new THREE.BoxGeometry(0.1, 3.2, 2.6),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc })
+      );
+      sail.position.set(0, 3.6, 0.6);
+      boat.add(sail);
+
+      scene.add(boat);
+      worldBoats.push({ group: boat, baseZ: z, phase: Math.random() * 6 });
+    }
+
+    function buildWorld() {
+      // Build all 4 Islands
+      ISLANDS.forEach((isl, idx) => {
+        // Sandy Beach Base
+        const sandGeo = new THREE.CylinderGeometry(isl.radius * 0.88, isl.radius * 1.12, 2.4, 28);
+        const sandMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.92, flatShading: true });
+        const sandMesh = new THREE.Mesh(sandGeo, sandMat);
+        sandMesh.position.set(isl.x, 0.35, isl.z);
+        sandMesh.receiveShadow = true;
+        scene.add(sandMesh);
+
+        // Lush Grass Plateau
+        const grassGeo = new THREE.CylinderGeometry(isl.radius * 0.72, isl.radius * 0.84, 1.2, 24);
+        const grassMat = new THREE.MeshStandardMaterial({ color: isl.color, roughness: 0.85, flatShading: true });
+        const grassMesh = new THREE.Mesh(grassGeo, grassMat);
+        grassMesh.position.set(isl.x, 1.55, isl.z);
+        grassMesh.receiveShadow = true;
+        scene.add(grassMesh);
+
+        // Elevated Hill on each island
+        const hillGeo = new THREE.CylinderGeometry(isl.radius * 0.28, isl.radius * 0.42, 2.0, 16);
+        const hillMesh = new THREE.Mesh(hillGeo, grassMat);
+        hillMesh.position.set(isl.x - isl.radius * 0.25, 2.6, isl.z - isl.radius * 0.22);
+        hillMesh.receiveShadow = true;
+        hillMesh.castShadow = true;
+        scene.add(hillMesh);
+
+        // Scatter Palm Trees & Rocks around island perimeter
+        const treeCount = idx === 0 ? 11 : 7;
+        for (let i = 0; i < treeCount; i++) {
+          const ang = (i / treeCount) * Math.PI * 2 + idx;
+          const dist = isl.radius * (0.58 + (i % 3) * 0.08);
+          const tx = isl.x + Math.cos(ang) * dist;
+          const tz = isl.z + Math.sin(ang) * dist;
+          // Keep pier entrance clear on starter island
+          if (idx === 0 && tz > 16 && Math.abs(tx) < 8) continue;
+          createPalmTree(tx, 2.0, tz, 0.85 + (i % 3) * 0.2);
+        }
+
+        for (let r = 0; r < 6; r++) {
+          const ang = (r / 6) * Math.PI * 2 + 0.5;
+          const dist = isl.radius * 0.86;
+          createRock(isl.x + Math.cos(ang) * dist, 0.8, isl.z + Math.sin(ang) * dist, 0.8 + (r % 2) * 0.5);
+        }
+      });
+
+      // Starter Island Details: Wooden Pier, Rod Shop, Fish Market, Lighthouse, NPCs, Boats
+      createWoodenPier(0, 27, 17, 0);
+      createWoodenPier(24, 14, 12, Math.PI * 0.35);
+
+      // Rod & Tackle Shop (Left of Plaza)
+      createShopBuilding(-11, 2.1, 4, 0.45, 0x0284c7, 0xf1f5f9, 0x38bdf8);
+      createNPC(-9.5, 2.1, 7.2, 0.45, 0x0ea5e9, 0xfacc15, 'shop', 'ร้านขายคันเบ็ด & เหยื่อ (Rod Shop)');
+
+      // Fish Market Stall (Right of Plaza)
+      createShopBuilding(11, 2.1, 4, -0.45, 0xea580c, 0xfef3c7, 0xfbbf24);
+      createNPC(9.5, 2.1, 7.2, -0.45, 0xf97316, 0xffffff, 'sell', 'ตลาดรับซื้อปลา (Fish Market)');
+
+      // Quest Master NPC near Pier
+      createNPC(-3.6, 2.1, 21, 0.3, 0x9333ea, 0xfde047, 'quests', 'ผู้เฒ่านักตกปลา (ภารกิจ)');
+
+      // Boat Captain NPC for Island Travel
+      createNPC(4.2, 2.1, 23, -0.3, 0x0d9488, 0xf8fafc, 'islands', 'กัปตันเรือ (เดินทางข้ามเกาะ)');
+
+      // Lighthouse on Starter Island Hill
+      const lhGroup = new THREE.Group();
+      lhGroup.position.set(-14, 3.5, -14);
+      const tower = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.5, 2.3, 12, 12),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 })
+      );
+      tower.position.y = 6;
+      tower.castShadow = true;
+      lhGroup.add(tower);
+      const stripe = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.82, 2.02, 3.2, 12),
+        new THREE.MeshStandardMaterial({ color: 0xef4444 })
+      );
+      stripe.position.y = 6;
+      lhGroup.add(stripe);
+      const beacon = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.3, 1.3, 1.8, 12),
+        new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfbbf24, emissiveIntensity: 0.9 })
+      );
+      beacon.position.y = 12.8;
+      lhGroup.add(beacon);
+      const lhRoof = new THREE.Mesh(
+        new THREE.ConeGeometry(1.8, 2.0, 12),
+        new THREE.MeshStandardMaterial({ color: 0xdc2626 })
+      );
+      lhRoof.position.y = 14.6;
+      lhGroup.add(lhRoof);
+      scene.add(lhGroup);
+      colliders.push({ x: -14, z: -14, r: 2.5 });
+
+      // Moored Boats around islands
+      createBoat(8, 38, 0.4, 0xdc2626);
+      createBoat(-15, 34, -0.6, 0x2563eb);
+      createBoat(82, -25, 0.8, 0x16a34a);
+      createBoat(-80, -45, -0.3, 0x9333ea);
+    }
+
+    // -------------------------------------------------------------------------
+    // ARTICULATED ROBLOX-STYLE 3D CHARACTER & HELD FISHING ROD
+    // -------------------------------------------------------------------------
+    function buildPlayerCharacter() {
+      const g = new THREE.Group();
+      g.position.copy(player.pos);
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.5 });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.6 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+      const hatMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 });
+
+      // Torso
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.35, 0.62), shirtMat);
+      torso.position.y = 1.68;
+      torso.castShadow = true;
+      g.add(torso);
+      player.torso = torso;
+
+      // Backpack
+      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.95, 0.4), new THREE.MeshStandardMaterial({ color: 0xb45309 }));
+      pack.position.set(0, 1.72, -0.48);
+      pack.castShadow = true;
+      g.add(pack);
+
+      // Head + Visor Hat
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.88, 0.88), skinMat);
+      head.position.y = 2.82;
+      head.castShadow = true;
+      g.add(head);
+      player.head = head;
+
+      // Eyes
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.05), eyeMat);
+      eyeL.position.set(-0.2, 2.86, 0.44);
+      const eyeR = eyeL.clone();
+      eyeR.position.x = 0.2;
+      g.add(eyeL, eyeR);
+
+      // Cap
+      const capTop = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.35, 0.94), hatMat);
+      capTop.position.set(0, 3.35, 0);
+      const capBrim = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.1, 0.55), hatMat);
+      capBrim.position.set(0, 3.22, 0.55);
+      g.add(capTop, capBrim);
+
+      // Left Arm (Pivot at shoulder)
+      const leftArm = new THREE.Group();
+      leftArm.position.set(-0.82, 2.25, 0);
+      const leftArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.25, 0.45), skinMat);
+      leftArmMesh.position.y = -0.52;
+      leftArmMesh.castShadow = true;
+      leftArm.add(leftArmMesh);
+      g.add(leftArm);
+      player.leftArm = leftArm;
+
+      // Right Arm (Pivot at shoulder, holds Fishing Rod)
+      const rightArm = new THREE.Group();
+      rightArm.position.set(0.82, 2.25, 0);
+      const rightArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.25, 0.45), skinMat);
+      rightArmMesh.position.y = -0.52;
+      rightArmMesh.castShadow = true;
+      rightArm.add(rightArmMesh);
+      g.add(rightArm);
+      player.rightArm = rightArm;
+
+      // 3D Fishing Rod attached to Right Hand
+      const rodGroup = new THREE.Group();
+      rodGroup.position.set(0, -1.05, 0.2);
+      rodGroup.rotation.x = Math.PI * 0.32;
+      rodGroup.visible = false;
+
+      const rodHandle = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.06, 0.08, 0.9, 8),
+        new THREE.MeshStandardMaterial({ color: 0x334155 })
+      );
+      rodHandle.position.y = 0.3;
+      rodGroup.add(rodHandle);
+
+      const rodShaft = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.02, 0.055, 3.4, 8),
+        new THREE.MeshStandardMaterial({ color: 0x8b5a2b, metalness: 0.3, roughness: 0.4 })
+      );
+      rodShaft.position.y = 2.1;
+      rodShaft.castShadow = true;
+      rodShaft.name = 'rodShaft';
+      rodGroup.add(rodShaft);
+
+      const rodTip = new THREE.Object3D();
+      rodTip.position.set(0, 3.8, 0);
+      rodGroup.add(rodTip);
+
+      rightArm.add(rodGroup);
+      player.rodGroup = rodGroup;
+      player.rodTip = rodTip;
+
+      // Held Fish Victory Container (above head)
+      const heldFishGroup = new THREE.Group();
+      heldFishGroup.position.set(0, 4.3, 0.4);
+      heldFishGroup.visible = false;
+      g.add(heldFishGroup);
+      player.heldFishGroup = heldFishGroup;
+
+      // Legs
+      const leftLeg = new THREE.Group();
+      leftLeg.position.set(-0.3, 1.0, 0);
+      const leftLegMesh = new THREE.Mesh(new THREE.BoxGeometry(0.48, 1.0, 0.52), pantsMat);
+      leftLegMesh.position.y = -0.5;
+      leftLegMesh.castShadow = true;
+      leftLeg.add(leftLegMesh);
+      g.add(leftLeg);
+      player.leftLeg = leftLeg;
+
+      const rightLeg = new THREE.Group();
+      rightLeg.position.set(0.3, 1.0, 0);
+      const rightLegMesh = new THREE.Mesh(new THREE.BoxGeometry(0.48, 1.0, 0.52), pantsMat);
+      rightLegMesh.position.y = -0.5;
+      rightLegMesh.castShadow = true;
+      rightLeg.add(rightLegMesh);
+      g.add(rightLeg);
+      player.rightLeg = rightLeg;
+
+      scene.add(g);
+      player.group = g;
+      updateEquippedRodVisuals();
+    }
+
+    function updateEquippedRodVisuals() {
+      if (!player.rodGroup) return;
+      const rodData = RODS.find(r => r.id === state.equippedRod) || RODS[0];
+      const shaft = player.rodGroup.getObjectByName('rodShaft');
+      if (shaft) {
+        shaft.material.color.setHex(rodData.color);
+        shaft.material.emissive.setHex(rodData.id === 'mythic' || rodData.id === 'golden' ? rodData.color : 0x000000);
+        shaft.material.emissiveIntensity = rodData.id === 'mythic' ? 0.35 : (rodData.id === 'golden' ? 0.2 : 0);
+      }
+    }
+
+    function buildFishingGear() {
+      // 3D Bobber (Red & White Sphere)
+      const bobGroup = new THREE.Group();
+      const topHalf = new THREE.Mesh(
+        new THREE.SphereGeometry(0.24, 12, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+        new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3 })
+      );
+      const botHalf = new THREE.Mesh(
+        new THREE.SphereGeometry(0.24, 12, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 })
+      );
+      bobGroup.add(topHalf, botHalf);
+      bobGroup.visible = false;
+      scene.add(bobGroup);
+      bobberMesh = bobGroup;
+
+      // 3D Fishing Line
+      const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+      const lineMat = new THREE.LineBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.85 });
+      fishingLine = new THREE.Line(lineGeo, lineMat);
+      fishingLine.visible = false;
+      fishingLine.frustumCulled = false;
+      scene.add(fishingLine);
+    }
+
+    function buildRainSystem() {
+      const rainGeo = new THREE.BufferGeometry();
+      const count = 450;
+      const positions = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * 120;
+        positions[i * 3 + 1] = Math.random() * 45;
+        positions[i * 3 + 2] = (Math.random() - 0.5) * 120;
+      }
+      rainGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const rainMat = new THREE.PointsMaterial({ color: 0xbae6fd, size: 0.25, transparent: true, opacity: 0.65 });
+      const rainPoints = new THREE.Points(rainGeo, rainMat);
+      rainPoints.visible = false;
+      scene.add(rainPoints);
+      rainParticles.push(rainPoints);
+    }
+
+    // -------------------------------------------------------------------------
+    // PROCEDURAL 3D FISH MODEL GENERATOR (FOR VICTORY HOLD & PREVIEW)
+    // -------------------------------------------------------------------------
+    function create3DFishModel(species) {
+      const group = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: species.color, roughness: 0.35, metalness: 0.15, flatShading: true });
+      const bellyMat = new THREE.MeshStandardMaterial({ color: species.belly, roughness: 0.45, flatShading: true });
+
+      let sx = 0.55, sy = 0.55, sz = 1.45;
+      if (species.shape === 'slim')   { sx = 0.35; sy = 0.42; sz = 1.5; }
+      if (species.shape === 'round')  { sx = 0.55; sy = 0.78; sz = 1.25; }
+      if (species.shape === 'puffer') { sx = 0.85; sy = 0.85; sz = 1.05; }
+      if (species.shape === 'flat')   { sx = 1.35; sy = 0.22; sz = 1.35; }
+      if (species.shape === 'bulky')  { sx = 0.75; sy = 0.82; sz = 1.85; }
+      if (species.shape === 'long')   { sx = 0.34; sy = 0.38; sz = 2.45; }
+      if (species.shape === 'sword' || species.shape === 'shark') { sx = 0.62; sy = 0.68; sz = 2.1; }
+
+      const body = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 1), bodyMat);
+      body.scale.set(sx, sy, sz);
+      group.add(body);
+
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.48 * sy, 0.75, 4), bellyMat);
+      tail.rotation.x = -Math.PI / 2;
+      tail.position.z = -0.75 * sz - 0.22;
+      group.add(tail);
+
+      const dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.65, 3), bellyMat);
+      dorsal.position.set(0, 0.55 * sy + 0.15, 0);
+      dorsal.rotation.x = -0.35;
+      group.add(dorsal);
+
+      if (species.shape === 'sword') {
+        const bill = new THREE.Mesh(new THREE.ConeGeometry(0.08, 1.1, 6), bellyMat);
+        bill.rotation.x = Math.PI / 2;
+        bill.position.z = 0.75 * sz + 0.45;
+        group.add(bill);
+      }
+
+      // Eyes
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+      [-1, 1].forEach(side => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), eyeMat);
+        eye.position.set(side * 0.42 * sx, 0.18 * sy, 0.42 * sz);
+        group.add(eye);
+      });
+
+      return group;
+    }
+
+    function renderFishPreviewCanvas(species) {
+      const pCanvas = document.getElementById('fish-preview-canvas');
+      if (!pCanvas) return;
+      const ctx = pCanvas.getContext('2d');
+      const w = pCanvas.width, h = pCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // Radial glow matching rarity
+      const rar = RARITIES[species.rarity];
+      const grad = ctx.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, 85);
+      grad.addColorStop(0, rar.color + '66');
+      grad.addColorStop(1, 'transparent');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      const hexBody = '#' + species.color.toString(16).padStart(6, '0');
+      const hexBelly = '#' + species.belly.toString(16).padStart(6, '0');
+
+      ctx.save();
+      ctx.translate(w / 2, h / 2);
+
+      // Tail Fin
+      ctx.fillStyle = hexBelly;
+      ctx.beginPath();
+      ctx.moveTo(-55, 0);
+      ctx.lineTo(-86, -26);
+      ctx.lineTo(-76, 0);
+      ctx.lineTo(-86, 26);
+      ctx.closePath();
+      ctx.fill();
+
+      // Dorsal Fin
+      ctx.beginPath();
+      ctx.moveTo(-15, -24);
+      ctx.lineTo(5, -46);
+      ctx.lineTo(24, -22);
+      ctx.closePath();
+      ctx.fill();
+
+      // Main Body
+      const bGrad = ctx.createLinearGradient(0, -32, 0, 32);
+      bGrad.addColorStop(0, hexBody);
+      bGrad.addColorStop(1, hexBelly);
+      ctx.fillStyle = bGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 62, species.shape === 'round' || species.shape === 'puffer' ? 36 : 26, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+      ctx.stroke();
+
+      if (species.shape === 'sword') {
+        ctx.fillStyle = hexBelly;
+        ctx.beginPath();
+        ctx.moveTo(58, -5);
+        ctx.lineTo(102, 0);
+        ctx.lineTo(58, 5);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Eye
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(36, -6, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(38, -6, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // -------------------------------------------------------------------------
+    // WATER RIPPLES & SPLASH PARTICLE EFFECTS
+    // -------------------------------------------------------------------------
+    function spawnRipple(x, z, color = 0xe0f2fe) {
+      const geo = new THREE.RingGeometry(0.2, 0.38, 24);
+      geo.rotateX(-Math.PI / 2);
+      const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, 0.25, z);
+      scene.add(mesh);
+      waterRipples.push({ mesh, age: 0, maxAge: 1.3 });
+    }
+
+    function spawnSplash(x, y, z, color = 0xe0f2fe, count = 14) {
+      const geo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+      const mat = new THREE.MeshBasicMaterial({ color });
+      for (let i = 0; i < count; i++) {
+        const p = new THREE.Mesh(geo, mat);
+        p.position.set(x, y, z);
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 2 + Math.random() * 4.5;
+        scene.add(p);
+        splashParticles.push({
+          mesh: p,
+          vx: Math.cos(ang) * spd,
+          vy: 4 + Math.random() * 5,
+          vz: Math.sin(ang) * spd,
+          life: 0.75
+        });
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // GROUND HEIGHT & SOLID COLLISION SYSTEM (NEVER FALL THROUGH OR WALK ON WATER)
+    // -------------------------------------------------------------------------
+    function getGroundHeightAt(x, z) {
+      // Check Wooden Pier on Starter Island (x in [-2, 2], z in [16, 44])
+      if (Math.abs(x) <= 2.1 && z >= 15 && z <= 44.2) {
+        return 1.1;
+      }
+      // Check Secondary Pier
+      const dx2 = x - 24, dz2 = z - 14;
+      const cosA = Math.cos(-Math.PI * 0.35), sinA = Math.sin(-Math.PI * 0.35);
+      const lx = dx2 * cosA - dz2 * sinA;
+      const lz = dx2 * sinA + dz2 * cosA;
+      if (Math.abs(lx) <= 2.0 && lz >= -1 && lz <= 12.2) {
+        return 1.1;
+      }
+
+      // Check Islands
+      for (const isl of ISLANDS) {
+        const dist = Math.hypot(x - isl.x, z - isl.z);
+        if (dist <= isl.radius * 0.84) {
+          // Check elevated hill
+          const hDist = Math.hypot(x - (isl.x - isl.radius * 0.25), z - (isl.z - isl.radius * 0.22));
+          if (hDist <= isl.radius * 0.32) return 3.6;
+          return 2.15;
+        }
+        if (dist <= isl.radius * 0.98) {
+          return 1.55; // Sandy beach edge
+        }
+      }
+      return -999; // Open Ocean Water!
+    }
+
+    function isPointInWater(x, z) {
+      return getGroundHeightAt(x, z) < 0.5;
+    }
+
+    // =========================================================================
+    // 6. COMPLETE FISHING MECHANICS & MINIGAME LOGIC
+    // =========================================================================
+    function toggleEquipRod(forceState = null) {
+      if (fishingState !== 'idle' && fishingState !== 'caught') return;
+      if (fishingState === 'caught') finishCaughtPose();
+
+      rodEquipped = forceState !== null ? forceState : !rodEquipped;
+      player.rodGroup.visible = rodEquipped;
+      SFX.click();
+      updateFishingButtons();
+    }
+
+    function handlePrimaryFishingAction() {
+      SFX.init();
+      if (!rodEquipped) {
+        toggleEquipRod(true);
+        showToast('ถือคันเบ็ดแล้ว! กด CAST เพื่อเหวี่ยงเบ็ดลงทะเล');
+        return;
+      }
+
+      if (fishingState === 'idle') {
+        startCast();
+      } else if (fishingState === 'waiting') {
+        cancelFishing('เก็บสายเบ็ดแล้ว');
+      } else if (fishingState === 'bite') {
+        startMinigame();
+      } else if (fishingState === 'caught') {
+        finishCaughtPose();
+      }
+    }
+
+    function startCast() {
+      // Calculate cast target 11 units in front of player
+      const dirX = Math.sin(player.rotY);
+      const dirZ = Math.cos(player.rotY);
+      const tx = player.pos.x + dirX * 11.5;
+      const tz = player.pos.z + dirZ * 11.5;
+
+      if (!isPointInWater(tx, tz)) {
+        showToast('กรุณาหันหน้าออกสู่ทะเลหรือยืนริมท่าเรือเพื่อเหวี่ยงเบ็ด!');
+        return;
+      }
+
+      fishingState = 'casting';
+      castProgress = 0;
+      player.rodTip.getWorldPosition(bobberStart);
+      bobberTarget.set(tx, 0.2, tz);
+      bobberPos.copy(bobberStart);
+      bobberMesh.position.copy(bobberPos);
+      bobberMesh.visible = true;
+      fishingLine.visible = true;
+
+      SFX.cast();
+      updateFishingButtons();
+    }
+
+    function cancelFishing(msg = null) {
+      fishingState = 'idle';
+      bobberMesh.visible = false;
+      fishingLine.visible = false;
+      document.getElementById('bite-alert').classList.add('hidden');
+      document.getElementById('fishing-minigame').classList.add('hidden');
+      if (msg) showToast(msg);
+      updateFishingButtons();
+    }
+
+    function rollFishSpecies() {
+      const rod = RODS.find(r => r.id === state.equippedRod) || RODS[0];
+      const bait = BAITS.find(b => b.id === state.equippedBait) || BAITS[0];
+      const totalLuck = rod.luck + (bait.qty > 0 ? bait.luckBonus : 0);
+
+      // Consume 1 bait if equipped
+      if (state.equippedBait !== 'none' && state.baits[state.equippedBait] > 0) {
+        state.baits[state.equippedBait]--;
+        if (state.baits[state.equippedBait] <= 0) {
+          state.equippedBait = 'none';
+          showToast('เหยื่อหมดแล้ว! เปลี่ยนกลับเป็นเบ็ดเปล่า');
+        }
+        updateHUD();
+        saveGame();
+      }
+
+      // Weighted selection biased by Luck & Current Island
+      const pool = FISH_SPECIES.map(f => {
+        let w = f.chance;
+        if (f.zone === state.currentIsland) w *= 1.85;
+        else if (f.zone !== 'any') w *= 0.45;
+
+        // Luck boosts rarer tiers
+        if (f.rarity === 'Rare') w *= (1 + (totalLuck - 1) * 0.45);
+        if (f.rarity === 'Epic') w *= (1 + (totalLuck - 1) * 0.75);
+        if (f.rarity === 'Legendary') w *= (1 + (totalLuck - 1) * 1.15);
+        if (f.rarity === 'Mythic') w *= (1 + (totalLuck - 1) * 1.5);
+        if (f.rarity === 'Secret') w *= (1 + (totalLuck - 1) * 1.8);
+        return { fish: f, weight: w };
+      });
+
+      const sum = pool.reduce((acc, item) => acc + item.weight, 0);
+      let rnd = Math.random() * sum;
+      for (const item of pool) {
+        rnd -= item.weight;
+        if (rnd <= 0) return item.fish;
+      }
+      return pool[0].fish;
+    }
+
+    function startMinigame() {
+      fishingState = 'minigame';
+      document.getElementById('bite-alert').classList.add('hidden');
+      const mgBox = document.getElementById('fishing-minigame');
+      mgBox.classList.remove('hidden');
+
+      currentHookedFish = rollFishSpecies();
+      const rod = RODS.find(r => r.id === state.equippedRod) || RODS[0];
+      const rarInfo = RARITIES[currentHookedFish.rarity];
+
+      // Bar width scales with Rod Power & inversely with Fish Rarity
+      mgPlayerWidth = Math.max(15, Math.min(44, 26 * rod.power / Math.sqrt(rarInfo.difficulty)));
+      mgPlayerPos = 50 - mgPlayerWidth / 2;
+      mgFishPos = 50;
+      mgFishTarget = 25 + Math.random() * 50;
+      mgProgress = 32;
+      mgHolding = false;
+
+      document.getElementById('mg-player-bar').style.width = mgPlayerWidth + '%';
+      document.getElementById('minigame-rarity-hint').textContent =
+        ['Legendary', 'Mythic', 'Secret'].includes(currentHookedFish.rarity) ? 'แรงดึงมหาศาล!' : 'กำลังสู้เบ็ด';
+
+      updateFishingButtons();
+    }
+
+    function updateMinigame(dt) {
+      if (fishingState !== 'minigame' || !currentHookedFish) return;
+
+      const rarInfo = RARITIES[currentHookedFish.rarity];
+      const diff = rarInfo.difficulty;
+
+      // Move target fish erratically
+      mgFishTimer -= dt;
+      if (mgFishTimer <= 0) {
+        mgFishTarget = 8 + Math.random() * 84;
+        mgFishTimer = Math.max(0.35, 1.35 / diff) + Math.random() * 0.5;
+      }
+      const fishSpeed = 24 * diff;
+      if (Math.abs(mgFishTarget - mgFishPos) > 0.5) {
+        mgFishPos += Math.sign(mgFishTarget - mgFishPos) * Math.min(Math.abs(mgFishTarget - mgFishPos), fishSpeed * dt);
+      }
+
+      // Move player green bar (hold right, release left)
+      const barSpeed = 62;
+      if (mgHolding) {
+        mgPlayerPos += barSpeed * dt;
+      } else {
+        mgPlayerPos -= barSpeed * 0.88 * dt;
+      }
+      mgPlayerPos = Math.max(0, Math.min(100 - mgPlayerWidth, mgPlayerPos));
+
+      // Check overlap
+      const inZone = mgFishPos >= mgPlayerPos - 2 && mgFishPos <= mgPlayerPos + mgPlayerWidth + 2;
+      const pBarEl = document.getElementById('mg-player-bar');
+      if (inZone) {
+        mgProgress += 26 * dt;
+        pBarEl.classList.remove('opacity-60');
+        if (Math.random() < 0.25) SFX.reelTick();
+      } else {
+        mgProgress -= (14 + diff * 3.5) * dt;
+        pBarEl.classList.add('opacity-60');
+      }
+
+      mgProgress = Math.max(0, Math.min(100, mgProgress));
+
+      // Update UI
+      pBarEl.style.left = mgPlayerPos + '%';
+      document.getElementById('mg-fish-marker').style.left = mgFishPos + '%';
+      document.getElementById('mg-progress-bar').style.width = mgProgress + '%';
+      document.getElementById('mg-progress-text').textContent = Math.round(mgProgress) + '%';
+
+      if (mgProgress >= 100) {
+        completeFishCatch();
+      } else if (mgProgress <= 0) {
+        cancelFishing('ปลาหลุดไปเสียแล้ว! ลองใหม่อีกครั้ง');
+      }
+    }
+
+    function completeFishCatch() {
+      document.getElementById('fishing-minigame').classList.add('hidden');
+      bobberMesh.visible = false;
+      fishingLine.visible = false;
+      fishingState = 'caught';
+
+      const sp = currentHookedFish;
+      const weight = +(sp.minW + Math.random() * (sp.maxW - sp.minW)).toFixed(2);
+      const rarInfo = RARITIES[sp.rarity];
+      const value = Math.max(5, Math.round(weight * sp.basePrice * rarInfo.mult));
+      const expGain = Math.round(18 * rarInfo.mult + weight * 1.2);
+
+      // Update Bestiary & Stats
+      const prevRecord = state.bestiary[sp.id];
+      const isNewRecord = !prevRecord || weight > prevRecord.maxWeight;
+      state.bestiary[sp.id] = {
+        count: (prevRecord ? prevRecord.count : 0) + 1,
+        maxWeight: Math.max(prevRecord ? prevRecord.maxWeight : 0, weight)
+      };
+
+      state.stats.totalCaught++;
+      if (['Legendary', 'Mythic', 'Secret'].includes(sp.rarity)) state.stats.legendaryPlus++;
+      if (sp.rarity === 'Secret') state.stats.secretCaught++;
+
+      // Update Quests
+      state.quests.catch_count++;
+      if (['Rare', 'Epic', 'Legendary', 'Mythic', 'Secret'].includes(sp.rarity)) state.quests.catch_rare++;
+      if (['Epic', 'Legendary', 'Mythic', 'Secret'].includes(sp.rarity)) state.quests.catch_epic++;
+
+      addExp(expGain);
+
+      // Attach 3D Fish Model above player's head!
+      while (player.heldFishGroup.children.length > 0) {
+        player.heldFishGroup.remove(player.heldFishGroup.children[0]);
+      }
+      const fish3D = create3DFishModel(sp);
+      player.heldFishGroup.add(fish3D);
+      player.heldFishGroup.visible = true;
+
+      const isRarePlus = ['Legendary', 'Mythic', 'Secret'].includes(sp.rarity);
+      SFX.catchSuccess(isRarePlus);
+      if (isRarePlus) {
+        spawnSplash(player.pos.x, player.pos.y + 3, player.pos.z, parseInt(rarInfo.color.replace('#', '0x')), 28);
+      }
+
+      lastCaughtEntry = {
+        uid: Date.now() + Math.random(),
+        speciesId: sp.id,
+        name: sp.name,
+        rarity: sp.rarity,
+        weight,
+        value
+      };
+
+      // Show Celebration Modal
+      const badge = document.getElementById('catch-rarity-badge');
+      badge.textContent = sp.rarity.toUpperCase();
+      badge.className = `inline-block px-4 py-1 rounded-full text-xs font-extrabold uppercase tracking-widest mb-2 border ${rarInfo.bg}`;
+
+      document.getElementById('catch-fish-name').textContent = sp.name;
+      document.getElementById('catch-weight').textContent = `${weight.toLocaleString()} kg`;
+      document.getElementById('catch-value').textContent = `$${value.toLocaleString()}`;
+      document.getElementById('catch-exp').textContent = `+${expGain} EXP`;
+
+      const recEl = document.getElementById('catch-new-record');
+      if (isNewRecord) recEl.classList.remove('hidden');
+      else recEl.classList.add('hidden');
+
+      renderFishPreviewCanvas(sp);
+      document.getElementById('catch-modal').classList.remove('hidden');
+      updateHUD();
+      saveGame();
+    }
+
+    function finishCaughtPose(action = 'keep') {
+      document.getElementById('catch-modal').classList.add('hidden');
+      player.heldFishGroup.visible = false;
+      fishingState = 'idle';
+
+      if (lastCaughtEntry) {
+        if (action === 'sell') {
+          state.coins += lastCaughtEntry.value;
+          state.stats.totalEarned += lastCaughtEntry.value;
+          state.quests.earn_coins += lastCaughtEntry.value;
+          SFX.coin();
+          showToast(`ขาย ${lastCaughtEntry.name} ได้รับ $${lastCaughtEntry.value.toLocaleString()}!`);
+        } else {
+          state.inventory.push(lastCaughtEntry);
+          showToast(`เก็บ ${lastCaughtEntry.name} ลงกระเป๋าแล้ว`);
+        }
+        lastCaughtEntry = null;
+      }
+      updateHUD();
+      updateFishingButtons();
+      saveGame();
+    }
+
+    // =========================================================================
+    // 7. PLAYER MOVEMENT, CAMERA ORBIT & ANIMATION LOOP
+    // =========================================================================
+    function updatePlayerAndWorld(dt) {
+      const elapsed = clock.getElapsedTime();
+
+      // Update Ocean Vertex Waves
+      if (oceanGeo && oceanBasePos) {
+        const pos = oceanGeo.attributes.position.array;
+        for (let i = 0; i < pos.length; i += 3) {
+          const bx = oceanBasePos[i];
+          const bz = oceanBasePos[i + 2];
+          pos[i + 1] = Math.sin(bx * 0.12 + elapsed * 2.1) * 0.22 + Math.cos(bz * 0.14 + elapsed * 1.7) * 0.22;
+        }
+        oceanGeo.attributes.position.needsUpdate = true;
+      }
+
+      // Animate Palm Trees, Boats & NPC Markers
+      animatedTrees.forEach(t => {
+        t.crown.rotation.z = Math.sin(elapsed * 1.6 + t.phase) * 0.06;
+        t.crown.rotation.x = Math.cos(elapsed * 1.3 + t.phase) * 0.05;
+      });
+      worldBoats.forEach(b => {
+        b.group.position.y = 0.22 + Math.sin(elapsed * 2.0 + b.phase) * 0.14;
+        b.group.rotation.z = Math.sin(elapsed * 1.7 + b.phase) * 0.04;
+      });
+      npcEntities.forEach(n => {
+        n.marker.rotation.y += dt * 2.2;
+        n.marker.position.y = 4.1 + Math.sin(elapsed * 3 + n.phase) * 0.18;
+      });
+
+      // Update Water Ripples & Splash Particles
+      for (let i = waterRipples.length - 1; i >= 0; i--) {
+        const r = waterRipples[i];
+        r.age += dt;
+        const p = r.age / r.maxAge;
+        r.mesh.scale.setScalar(1 + p * 6.5);
+        r.mesh.material.opacity = (1 - p) * 0.8;
+        if (r.age >= r.maxAge) {
+          scene.remove(r.mesh);
+          waterRipples.splice(i, 1);
+        }
+      }
+      for (let i = splashParticles.length - 1; i >= 0; i--) {
+        const sp = splashParticles[i];
+        sp.life -= dt;
+        sp.vy -= 14 * dt;
+        sp.mesh.position.x += sp.vx * dt;
+        sp.mesh.position.y += sp.vy * dt;
+        sp.mesh.position.z += sp.vz * dt;
+        if (sp.life <= 0) {
+          scene.remove(sp.mesh);
+          splashParticles.splice(i, 1);
+        }
+      }
+
+      // Day/Night & Weather Cycle
+      updateDayNightAndWeather(dt);
+
+      // Menu Orbit Camera Mode
+      if (gamePhase === 'menu' || gamePhase === 'loading') {
+        const angle = elapsed * 0.18;
+        camera.position.set(Math.sin(angle) * 44, 18 + Math.sin(elapsed * 0.4) * 2, Math.cos(angle) * 44);
+        camera.lookAt(0, 3, 6);
+        return;
+      }
+
+      if (gamePhase !== 'playing') return;
+
+      // Movement Input Vector
+      let moveX = 0, moveZ = 0;
+      if (keys['KeyW'] || keys['ArrowUp']) moveZ -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) moveZ += 1;
+      if (keys['KeyA'] || keys['ArrowLeft']) moveX -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) moveX += 1;
+
+      if (joyInput.active) {
+        moveX += joyInput.x;
+        moveZ += joyInput.y;
+      }
+
+      // Lock movement while actively casting/minigaming
+      const canMove = fishingState === 'idle' || fishingState === 'caught';
+      const inputLen = Math.hypot(moveX, moveZ);
+      const isSprinting = (keys['ShiftLeft'] || keys['ShiftRight'] || inputLen > 0.85);
+      const moveSpeed = isSprinting ? 11.5 : 7.2;
+
+      if (canMove && inputLen > 0.08) {
+        const nx = moveX / Math.max(1, inputLen);
+        const nz = moveZ / Math.max(1, inputLen);
+
+        // Rotate input relative to camera yaw
+        const sinY = Math.sin(camState.yaw);
+        const cosY = Math.cos(camState.yaw);
+        const worldDX = nx * cosY + nz * sinY;
+        const worldDZ = -nx * sinY + nz * cosY;
+
+        const nextX = player.pos.x + worldDX * moveSpeed * dt;
+        const nextZ = player.pos.z + worldDZ * moveSpeed * dt;
+
+        // Smooth Character Rotation
+        const targetRot = Math.atan2(worldDX, worldDZ);
+        let diff = targetRot - player.rotY;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        player.rotY += diff * Math.min(1, dt * 14);
+
+        // Collision Check: Solid Obstacles + Prevent Walking into Deep Ocean!
+        const groundH = getGroundHeightAt(nextX, nextZ);
+        let blocked = groundH < 0.8; // Prevent walking off island/pier into water!
+
+        if (!blocked) {
+          for (const c of colliders) {
+            if (Math.hypot(nextX - c.x, nextZ - c.z) < c.r + 0.55) {
+              blocked = true;
+              break;
+            }
+          }
+        }
+
+        if (!blocked) {
+          player.pos.x = nextX;
+          player.pos.z = nextZ;
+        }
+      }
+
+      // Gravity & Ground Snapping
+      const floorY = getGroundHeightAt(player.pos.x, player.pos.z);
+      const safeFloor = floorY > 0 ? floorY : 2.15;
+
+      player.vel.y -= 26 * dt;
+      player.pos.y += player.vel.y * dt;
+      if (player.pos.y <= safeFloor) {
+        player.pos.y = safeFloor;
+        player.vel.y = 0;
+        player.onGround = true;
+      } else {
+        player.onGround = false;
+      }
+
+      player.group.position.copy(player.pos);
+      player.group.rotation.y = player.rotY;
+
+      // Procedural Character Animations (Idle, Walk, Run, Jump, Cast, Caught)
+      const isMoving = canMove && inputLen > 0.08;
+      player.animTime += dt * (isSprinting ? 14 : 9);
+
+      if (!player.onGround) {
+        // Jump Pose
+        player.leftLeg.rotation.x = 0.45;
+        player.rightLeg.rotation.x = -0.35;
+        player.leftArm.rotation.x = -0.7;
+        if (!rodEquipped) player.rightArm.rotation.x = -0.7;
+      } else if (isMoving) {
+        const swing = Math.sin(player.animTime) * (isSprinting ? 0.85 : 0.55);
+        player.leftLeg.rotation.x = swing;
+        player.rightLeg.rotation.x = -swing;
+        player.leftArm.rotation.x = -swing * 0.8;
+        if (!rodEquipped) player.rightArm.rotation.x = swing * 0.8;
+      } else {
+        // Idle Breathing
+        player.leftLeg.rotation.x *= 0.85;
+        player.rightLeg.rotation.x *= 0.85;
+        player.leftArm.rotation.x = Math.sin(elapsed * 2.2) * 0.05;
+        if (!rodEquipped) player.rightArm.rotation.x = -Math.sin(elapsed * 2.2) * 0.05;
+      }
+
+      // Rod & Fishing Pose Overrides
+      if (fishingState === 'caught') {
+        player.leftArm.rotation.x = -2.6;
+        player.rightArm.rotation.x = -2.6;
+        player.heldFishGroup.rotation.y += dt * 1.8;
+      } else if (rodEquipped) {
+        if (fishingState === 'casting') {
+          player.rightArm.rotation.x = -1.6 + castProgress * 1.2;
+        } else if (fishingState === 'minigame') {
+          player.rightArm.rotation.x = -0.85 + Math.sin(elapsed * 22) * 0.12;
+        } else {
+          player.rightArm.rotation.x = -0.55 + Math.sin(elapsed * 2.5) * 0.04;
+        }
+      }
+
+      // Update Fishing Bobber & Line Physics
+      updateFishingSimulation(dt, elapsed);
+
+      // Proximity Check for NPCs / Shops
+      checkProximityPrompts();
+
+      // Smooth Third-Person Orbit Camera Follow
+      camState.targetPos.lerp(new THREE.Vector3(player.pos.x, player.pos.y + 2.3, player.pos.z), Math.min(1, dt * 12));
+      const camX = camState.targetPos.x + Math.sin(camState.yaw) * Math.cos(camState.pitch) * camState.distance;
+      const camY = camState.targetPos.y + Math.sin(camState.pitch) * camState.distance;
+      const camZ = camState.targetPos.z + Math.cos(camState.yaw) * Math.cos(camState.pitch) * camState.distance;
+      camera.position.set(camX, Math.max(1.8, camY), camZ);
+      camera.lookAt(camState.targetPos);
+    }
+
+    function updateFishingSimulation(dt, elapsed) {
+      if (fishingState === 'casting') {
+        castProgress += dt * 2.4;
+        const t = Math.min(1, castProgress);
+        bobberPos.lerpVectors(bobberStart, bobberTarget, t);
+        bobberPos.y += Math.sin(t * Math.PI) * 3.8; // Parabolic arc
+        bobberMesh.position.copy(bobberPos);
+
+        if (t >= 1) {
+          fishingState = 'waiting';
+          const rod = RODS.find(r => r.id === state.equippedRod) || RODS[0];
+          const bait = BAITS.find(b => b.id === state.equippedBait) || BAITS[0];
+          const speedMult = rod.speed + (bait.qty > 0 ? bait.speedBonus : 0);
+          fishTimer = Math.max(1.4, (2.5 + Math.random() * 3.5) / speedMult);
+          SFX.splash();
+          spawnSplash(bobberTarget.x, 0.3, bobberTarget.z, 0xe0f2fe, 12);
+          spawnRipple(bobberTarget.x, bobberTarget.z);
+          updateFishingButtons();
+        }
+      } else if (fishingState === 'waiting') {
+        const waveY = getWaterHeight(bobberTarget.x, bobberTarget.z, elapsed);
+        bobberMesh.position.set(bobberTarget.x, waveY + 0.08, bobberTarget.z);
+        if (Math.random() < dt * 1.4) spawnRipple(bobberTarget.x, bobberTarget.z);
+
+        fishTimer -= dt;
+        if (fishTimer <= 0) {
+          fishingState = 'bite';
+          fishTimer = 3.2; // Time window to hook fish
+          SFX.bite();
+          spawnSplash(bobberTarget.x, 0.3, bobberTarget.z, 0xfbbf24, 16);
+          spawnRipple(bobberTarget.x, bobberTarget.z, 0xfbbf24);
+          document.getElementById('bite-alert').classList.remove('hidden');
+          updateFishingButtons();
+        }
+      } else if (fishingState === 'bite') {
+        // Bobber plunges and shakes underwater!
+        bobberMesh.position.set(
+          bobberTarget.x + Math.sin(elapsed * 35) * 0.18,
+          -0.25,
+          bobberTarget.z + Math.cos(elapsed * 35) * 0.18
+        );
+        fishTimer -= dt;
+        if (fishTimer <= 0) {
+          cancelFishing('ดึงเบ็ดช้าเกินไป ปลาว่ายหนีไปแล้ว!');
+        }
+      } else if (fishingState === 'minigame') {
+        bobberMesh.position.set(
+          bobberTarget.x + Math.sin(elapsed * 20) * 0.5,
+          -0.15,
+          bobberTarget.z + Math.cos(elapsed * 18) * 0.5
+        );
+        if (Math.random() < dt * 4) spawnRipple(bobberMesh.position.x, bobberMesh.position.z, 0x38bdf8);
+        updateMinigame(dt);
+      }
+
+      // Update 3D Fishing Line Geometry
+      if (fishingLine.visible && player.rodTip) {
+        const tipWorld = new THREE.Vector3();
+        player.rodTip.getWorldPosition(tipWorld);
+        const pts = fishingLine.geometry.attributes.position.array;
+        pts[0] = tipWorld.x; pts[1] = tipWorld.y; pts[2] = tipWorld.z;
+        pts[3] = bobberMesh.position.x; pts[4] = bobberMesh.position.y + 0.15; pts[5] = bobberMesh.position.z;
+        fishingLine.geometry.attributes.position.needsUpdate = true;
+      }
+    }
+
+    function updateDayNightAndWeather(dt) {
+      worldTime = (worldTime + dt * 0.004) % 1;
+      weatherTimer += dt;
+      if (weatherTimer > 55) {
+        weatherTimer = 0;
+        currentWeatherIdx = (currentWeatherIdx + 1) % WEATHERS.length;
+        const w = WEATHERS[currentWeatherIdx];
+        if (rainParticles[0]) rainParticles[0].visible = w.rain;
+        updateHUD();
+      }
+
+      const w = WEATHERS[currentWeatherIdx];
+      const sunAngle = worldTime * Math.PI * 2;
+      const sunY = Math.sin(sunAngle);
+      sunLight.position.set(Math.cos(sunAngle) * 90, Math.max(15, sunY * 95), 45);
+
+      let skyHex = 0x60a5fa;
+      let timeLabel = 'กลางวัน';
+      if (w.id === 'sunset' || (sunY > -0.1 && sunY < 0.25)) {
+        skyHex = 0xfb923c;
+        timeLabel = 'ยามเย็น';
+        sunLight.color.setHex(0xfdba74);
+        sunLight.intensity = 1.15;
+      } else if (sunY <= -0.1) {
+        skyHex = 0x0f172a;
+        timeLabel = 'กลางคืน';
+        sunLight.color.setHex(0x93c5fd);
+        sunLight.intensity = 0.55;
+      } else {
+        skyHex = w.rain ? 0x475569 : 0x38bdf8;
+        timeLabel = 'กลางวัน';
+        sunLight.color.setHex(0xfffbeb);
+        sunLight.intensity = w.rain ? 0.8 : 1.35;
+      }
+
+      scene.background.lerp(new THREE.Color(skyHex), dt * 0.8);
+      scene.fog.color.copy(scene.background);
+      scene.fog.density = w.fogDensity;
+
+      const weatherEl = document.getElementById('hud-weather');
+      if (weatherEl) weatherEl.textContent = `${timeLabel} • ${w.name}`;
+
+      // Animate Rain Particles
+      if (rainParticles[0] && rainParticles[0].visible) {
+        const arr = rainParticles[0].geometry.attributes.position.array;
+        for (let i = 0; i < arr.length; i += 3) {
+          arr[i + 1] -= 32 * dt;
+          if (arr[i + 1] < 0) arr[i + 1] = 42;
+        }
+        rainParticles[0].position.set(player.pos.x, 0, player.pos.z);
+        rainParticles[0].geometry.attributes.position.needsUpdate = true;
+      }
+    }
+
+    let nearbyInteractable = null;
+    function checkProximityPrompts() {
+      nearbyInteractable = null;
+      for (const npc of npcEntities) {
+        if (Math.hypot(player.pos.x - npc.x, player.pos.z - npc.z) < 4.5) {
+          nearbyInteractable = npc;
+          break;
+        }
+      }
+      const promptEl = document.getElementById('interact-prompt');
+      if (nearbyInteractable && fishingState === 'idle') {
+        document.getElementById('interact-label').textContent = nearbyInteractable.label;
+        promptEl.classList.remove('hidden');
+      } else {
+        promptEl.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 8. UI UPDATES & MODALS (BAG, SHOP, BESTIARY, QUESTS, ISLANDS, SETTINGS)
+    // =========================================================================
+    function showToast(msg) {
+      const el = document.getElementById('toast-banner');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-coins').textContent = state.coins.toLocaleString();
+      document.getElementById('hud-level').textContent = state.level;
+      const pct = Math.min(100, (state.exp / getExpForNextLevel(state.level)) * 100);
+      document.getElementById('hud-exp-bar').style.width = pct + '%';
+
+      const isl = ISLANDS.find(i => i.id === state.currentIsland) || ISLANDS[0];
+      document.getElementById('hud-zone').textContent = isl.name;
+
+      document.getElementById('hud-bag-count').textContent = state.inventory.length;
+
+      const rod = RODS.find(r => r.id === state.equippedRod) || RODS[0];
+      document.getElementById('hud-rod-name').textContent = rod.name;
+
+      const bait = BAITS.find(b => b.id === state.equippedBait) || BAITS[0];
+      const bQty = state.equippedBait === 'none' ? '' : ` (${state.baits[state.equippedBait] || 0})`;
+      document.getElementById('hud-bait-name').textContent = bait.name.split(' (')[0] + bQty;
+
+      // Check claimable quests
+      const hasClaimable = QUEST_TEMPLATES.some(q => {
+        const cur = state.quests[q.type] || 0;
+        return cur >= q.target && !state.quests.claimed.includes(q.id);
+      });
+      const badge = document.getElementById('quest-badge');
+      if (hasClaimable) badge.classList.remove('hidden');
+      else badge.classList.add('hidden');
+    }
+
+    function updateFishingButtons() {
+      const equipBtn = document.getElementById('btn-equip');
+      const equipLabel = document.getElementById('btn-equip-label');
+      const mainBtn = document.getElementById('btn-fish-action');
+      const mainTxt = document.getElementById('btn-fish-main');
+      const subTxt = document.getElementById('btn-fish-sub');
+
+      equipLabel.textContent = rodEquipped ? 'UNEQUIP' : 'EQUIP';
+      equipBtn.className = `rbx-btn ${rodEquipped ? 'rbx-btn-purple' : 'rbx-btn-blue'} h-14 sm:h-16 px-4 sm:px-5 rounded-2xl flex flex-col items-center justify-center font-extrabold text-white`;
+
+      if (!rodEquipped) {
+        mainBtn.className = 'rbx-btn rbx-btn-blue h-16 sm:h-20 px-6 sm:px-8 rounded-3xl flex flex-col items-center justify-center font-extrabold text-white shadow-xl';
+        mainTxt.textContent = 'EQUIP';
+        subTxt.textContent = 'ถือคันเบ็ด';
+      } else if (fishingState === 'idle') {
+        mainBtn.className = 'rbx-btn rbx-btn-green h-16 sm:h-20 px-6 sm:px-8 rounded-3xl flex flex-col items-center justify-center font-extrabold text-white shadow-xl';
+        mainTxt.textContent = 'CAST';
+        subTxt.textContent = 'เหวี่ยงเบ็ด';
+      } else if (fishingState === 'casting' || fishingState === 'waiting') {
+        mainBtn.className = 'rbx-btn rbx-btn-amber h-16 sm:h-20 px-6 sm:px-8 rounded-3xl flex flex-col items-center justify-center font-extrabold text-slate-950 shadow-xl';
+        mainTxt.textContent = 'WAITING';
+        subTxt.textContent = 'กดเพื่อเก็บสาย';
+      } else if (fishingState === 'bite') {
+        mainBtn.className = 'rbx-btn rbx-btn-red animate-bite h-16 sm:h-20 px-6 sm:px-8 rounded-3xl flex flex-col items-center justify-center font-extrabold text-white shadow-xl';
+        mainTxt.textContent = 'HOOK!';
+        subTxt.textContent = 'ดึงเบ็ดทันที!';
+      } else if (fishingState === 'minigame') {
+        mainBtn.className = 'rbx-btn rbx-btn-green h-16 sm:h-20 px-6 sm:px-8 rounded-3xl flex flex-col items-center justify-center font-extrabold text-white shadow-xl';
+        mainTxt.textContent = 'REELING';
+        subTxt.textContent = 'กำลังดึงปลา';
+      }
+    }
+
+    function openModal(title, renderFn) {
+      SFX.click();
+      document.getElementById('modal-title').textContent = title;
+      const body = document.getElementById('modal-body');
+      body.innerHTML = '';
+      renderFn(body);
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      SFX.click();
+      document.getElementById('modal-backdrop').classList.add('hidden');
+    }
+
+    // --- BAG / INVENTORY MODAL ---
+    function openInventoryModal() {
+      openModal('กระเป๋าปลา & ตลาดขายปลา (Inventory)', (body) => {
+        const totalValue = state.inventory.reduce((s, f) => s + f.value, 0);
+
+        const header = document.createElement('div');
+        header.className = 'flex flex-wrap items-center justify-between gap-3 bg-slate-900/80 p-4 rounded-2xl border border-white/10';
+        header.innerHTML = `
+          <div>
+            <div class="text-xs text-slate-400 font-bold">จำนวนปลาในกระเป๋า</div>
+            <div class="text-xl font-extrabold text-white">${state.inventory.length} ตัว • มูลค่ารวม <span class="text-amber-300">$${totalValue.toLocaleString()}</span></div>
+          </div>
+          <button id="btn-sell-all" ${state.inventory.length === 0 ? 'disabled' : ''} class="rbx-btn rbx-btn-amber px-5 py-2.5 rounded-xl font-extrabold text-sm text-slate-950 disabled:opacity-40">
+            ขายทั้งหมด ($${totalValue.toLocaleString()})
+          </button>
+        `;
+        body.appendChild(header);
+
+        if (state.inventory.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'text-center py-10 text-slate-400 font-semibold';
+          empty.textContent = 'ยังไม่มีปลาในกระเป๋า ออกไปตกปลาที่ชายหาดหรือท่าเรือกันเลย!';
+          body.appendChild(empty);
+        } else {
+          const grid = document.createElement('div');
+          grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3';
+          state.inventory.slice().reverse().forEach(fish => {
+            const rar = RARITIES[fish.rarity];
+            const card = document.createElement('div');
+            card.className = 'bg-slate-900/75 p-3.5 rounded-2xl border border-white/10 flex items-center justify-between gap-2';
+            card.innerHTML = `
+              <div>
+                <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold border ${rar.bg} mb-1">${fish.rarity}</span>
+                <div class="font-extrabold text-white text-sm sm:text-base">${fish.name}</div>
+                <div class="text-xs text-sky-300 font-bold">${fish.weight.toLocaleString()} kg</div>
+              </div>
+              <button data-uid="${fish.uid}" class="sell-single-btn rbx-btn rbx-btn-green px-3.5 py-2 rounded-xl text-xs font-extrabold text-white">
+                ขาย $${fish.value.toLocaleString()}
+              </button>
+            `;
+            grid.appendChild(card);
+          });
+          body.appendChild(grid);
+        }
+
+        const sellAllBtn = body.querySelector('#btn-sell-all');
+        if (sellAllBtn) {
+          sellAllBtn.onclick = () => {
+            if (state.inventory.length === 0) return;
+            state.coins += totalValue;
+            state.stats.totalEarned += totalValue;
+            state.quests.earn_coins += totalValue;
+            state.inventory = [];
+            SFX.coin();
+            updateHUD();
+            saveGame();
+            showToast(`ขายปลาทั้งหมดได้รับเงิน $${totalValue.toLocaleString()}!`);
+            openInventoryModal();
+          };
+        }
+
+        body.querySelectorAll('.sell-single-btn').forEach(btn => {
+          btn.onclick = () => {
+            const uid = Number(btn.getAttribute('data-uid'));
+            const idx = state.inventory.findIndex(f => f.uid === uid);
+            if (idx !== -1) {
+              const f = state.inventory[idx];
+              state.coins += f.value;
+              state.stats.totalEarned += f.value;
+              state.quests.earn_coins += f.value;
+              state.inventory.splice(idx, 1);
+              SFX.coin();
+              updateHUD();
+              saveGame();
+              openInventoryModal();
+            }
+          };
+        });
+      });
+    }
+
+    // --- SHOP MODAL (RODS & BAITS) ---
+    function openShopModal() {
+      openModal('ร้านค้าอุปกรณ์ตกปลา (Tackle & Rod Shop)', (body) => {
+        body.innerHTML += `<div class="text-sm font-extrabold text-sky-300 uppercase tracking-wider">คันเบ็ดตกปลา (Fishing Rods)</div>`;
+        const rodGrid = document.createElement('div');
+        rodGrid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3';
+
+        RODS.forEach(rod => {
+          const owned = state.ownedRods.includes(rod.id);
+          const equipped = state.equippedRod === rod.id;
+          const card = document.createElement('div');
+          card.className = `p-4 rounded-2xl border ${equipped ? 'bg-sky-950/60 border-sky-400' : 'bg-slate-900/75 border-white/10'} flex flex-col justify-between gap-3`;
+          card.innerHTML = `
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-white text-base">${rod.name}</span>
+                <span class="text-xs font-extrabold text-amber-300">${owned ? 'ครอบครองแล้ว' : '$' + rod.price.toLocaleString()}</span>
+              </div>
+              <p class="text-xs text-slate-300 mt-1">${rod.desc}</p>
+              <div class="flex flex-wrap gap-2 mt-2 text-[11px] font-bold">
+                <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">โชค x${rod.luck}</span>
+                <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">ความเร็ว x${rod.speed}</span>
+                <span class="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">พลังดึง x${rod.power}</span>
+              </div>
+            </div>
+            <button data-rod="${rod.id}" class="rod-action-btn rbx-btn ${equipped ? 'rbx-btn-purple' : (owned ? 'rbx-btn-blue' : 'rbx-btn-green')} py-2 rounded-xl text-xs font-extrabold text-white w-full">
+              ${equipped ? 'กำลังใช้งานอยู่' : (owned ? 'สวมใส่คันเบ็ด' : `ซื้อคันเบ็ด ($${rod.price.toLocaleString()})`)}
+            </button>
+          `;
+          rodGrid.appendChild(card);
+        });
+        body.appendChild(rodGrid);
+
+        body.innerHTML += `<div class="text-sm font-extrabold text-emerald-300 uppercase tracking-wider pt-2">เหยื่อตกปลาพิเศษ (Baits & Lures)</div>`;
+        const baitGrid = document.createElement('div');
+        baitGrid.className = 'grid grid-cols-1 sm:grid-cols-3 gap-3';
+
+        BAITS.filter(b => b.id !== 'none').forEach(bait => {
+          const count = state.baits[bait.id] || 0;
+          const isEq = state.equippedBait === bait.id;
+          const card = document.createElement('div');
+          card.className = `p-3.5 rounded-2xl border ${isEq ? 'bg-emerald-950/60 border-emerald-400' : 'bg-slate-900/75 border-white/10'} flex flex-col justify-between gap-2.5`;
+          card.innerHTML = `
+            <div>
+              <div class="font-extrabold text-white text-sm">${bait.name}</div>
+              <div class="text-xs text-amber-300 font-bold">คงเหลือ: ${count} ชิ้น</div>
+              <p class="text-[11px] text-slate-300 mt-1">${bait.desc}</p>
+            </div>
+            <div class="flex gap-1.5">
+              <button data-buy-bait="${bait.id}" class="buy-bait-btn rbx-btn rbx-btn-amber flex-1 py-2 rounded-xl text-xs font-extrabold text-slate-950">
+                ซื้อ $${bait.price}
+              </button>
+              ${count > 0 ? `<button data-eq-bait="${bait.id}" class="eq-bait-btn rbx-btn rbx-btn-blue px-3 py-2 rounded-xl text-xs font-extrabold text-white">${isEq ? 'ใช้อยู่' : 'ใช้'}</button>` : ''}
+            </div>
+          `;
+          baitGrid.appendChild(card);
+        });
+        body.appendChild(baitGrid);
+
+        // Bind Rod Actions
+        body.querySelectorAll('.rod-action-btn').forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.getAttribute('data-rod');
+            const rod = RODS.find(r => r.id === id);
+            if (!rod) return;
+            if (state.ownedRods.includes(id)) {
+              state.equippedRod = id;
+              updateEquippedRodVisuals();
+              updateHUD();
+              saveGame();
+              showToast(`สวมใส่ ${rod.name} แล้ว`);
+              openShopModal();
+            } else if (state.coins >= rod.price) {
+              state.coins -= rod.price;
+              state.ownedRods.push(id);
+              state.equippedRod = id;
+              SFX.coin();
+              updateEquippedRodVisuals();
+              updateHUD();
+              saveGame();
+              showToast(`ซื้อและสวมใส่ ${rod.name} สำเร็จ!`);
+              openShopModal();
+            } else {
+              showToast('เงินไม่พอ! ลองตกปลาและนำไปขายเพื่อสะสมเงิน');
+            }
+          };
+        });
+
+        // Bind Bait Actions
+        body.querySelectorAll('.buy-bait-btn').forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.getAttribute('data-buy-bait');
+            const bait = BAITS.find(b => b.id === id);
+            if (state.coins >= bait.price) {
+              state.coins -= bait.price;
+              state.baits[id] = (state.baits[id] || 0) + bait.qty;
+              state.equippedBait = id;
+              SFX.coin();
+              updateHUD();
+              saveGame();
+              showToast(`ซื้อ ${bait.name} สำเร็จ!`);
+              openShopModal();
+            } else {
+              showToast('เงินไม่พอสำหรับซื้อเหยื่อ');
+            }
+          };
+        });
+
+        body.querySelectorAll('.eq-bait-btn').forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.getAttribute('data-eq-bait');
+            state.equippedBait = state.equippedBait === id ? 'none' : id;
+            SFX.click();
+            updateHUD();
+            saveGame();
+            openShopModal();
+          };
+        });
+      });
+    }
+
+    // --- BESTIARY / FISH INDEX MODAL ---
+    function openBestiaryModal() {
+      const discovered = Object.keys(state.bestiary).length;
+      openModal(`สมุดสะสมสายพันธุ์ปลา (${discovered}/${FISH_SPECIES.length})`, (body) => {
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3';
+
+        FISH_SPECIES.forEach(sp => {
+          const rec = state.bestiary[sp.id];
+          const rar = RARITIES[sp.rarity];
+          const card = document.createElement('div');
+          card.className = `p-3.5 rounded-2xl border ${rec ? 'bg-slate-900/80 border-white/15' : 'bg-slate-950/60 border-slate-800 opacity-65'}`;
+          card.innerHTML = `
+            <div class="flex items-center justify-between mb-1">
+              <span class="px-2 py-0.5 rounded text-[10px] font-extrabold border ${rar.bg}">${sp.rarity}</span>
+              <span class="text-[11px] font-bold text-slate-400">${rec ? `จับแล้ว ${rec.count} ตัว` : 'ยังไม่ค้นพบ'}</span>
+            </div>
+            <div class="font-extrabold text-sm text-white">${rec ? sp.name : '??? (ยังไม่ปลดล็อก)'}</div>
+            <div class="text-xs text-sky-300 mt-1 font-semibold">
+              ${rec ? `สถิติสูงสุด: ${rec.maxWeight.toLocaleString()} kg` : `ถิ่นอาศัย: ${sp.zone.toUpperCase()}`}
+            </div>
+          `;
+          grid.appendChild(card);
+        });
+        body.appendChild(grid);
+      });
+    }
+
+    // --- QUESTS & ACHIEVEMENTS MODAL ---
+    function openQuestsModal() {
+      openModal('ภารกิจประจำวัน & ความสำเร็จ (Quests & Achievements)', (body) => {
+        body.innerHTML += `<div class="text-sm font-extrabold text-purple-300 uppercase tracking-wider">ภารกิจตกปลา</div>`;
+        const qList = document.createElement('div');
+        qList.className = 'space-y-2.5';
+
+        QUEST_TEMPLATES.forEach(q => {
+          const cur = Math.min(q.target, state.quests[q.type] || 0);
+          const done = cur >= q.target;
+          const claimed = state.quests.claimed.includes(q.id);
+          const item = document.createElement('div');
+          item.className = 'p-3.5 rounded-2xl bg-slate-900/80 border border-white/10 flex flex-wrap items-center justify-between gap-3';
+          item.innerHTML = `
+            <div class="flex-1 min-w-[200px]">
+              <div class="font-extrabold text-white text-sm">${q.title} <span class="text-xs text-slate-400">(${cur}/${q.target})</span></div>
+              <div class="text-xs text-slate-300">${q.desc}</div>
+              <div class="text-xs font-bold text-amber-300 mt-1">รางวัล: $${q.rewardCoins} + ${q.rewardExp} EXP</div>
+            </div>
+            <button data-qid="${q.id}" ${(!done || claimed) ? 'disabled' : ''} class="claim-q-btn rbx-btn ${claimed ? 'bg-slate-700' : (done ? 'rbx-btn-green' : 'bg-slate-800')} px-4 py-2 rounded-xl text-xs font-extrabold text-white disabled:opacity-50">
+              ${claimed ? 'รับรางวัลแล้ว' : (done ? 'รับรางวัล!' : 'กำลังทำภารกิจ')}
+            </button>
+          `;
+          qList.appendChild(item);
+        });
+        body.appendChild(qList);
+
+        body.innerHTML += `<div class="text-sm font-extrabold text-amber-300 uppercase tracking-wider pt-3">ความสำเร็จ (Achievements)</div>`;
+        const aGrid = document.createElement('div');
+        aGrid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2.5';
+        ACHIEVEMENTS.forEach(ach => {
+          const unlocked = ach.check(state);
+          const card = document.createElement('div');
+          card.className = `p-3 rounded-2xl border ${unlocked ? 'bg-amber-950/40 border-amber-400/60' : 'bg-slate-950/60 border-slate-800 opacity-60'}`;
+          card.innerHTML = `
+            <div class="font-extrabold text-sm ${unlocked ? 'text-amber-300' : 'text-slate-300'}">${ach.name}</div>
+            <div class="text-xs text-slate-400">${ach.desc}</div>
+          `;
+          aGrid.appendChild(card);
+        });
+        body.appendChild(aGrid);
+
+        body.querySelectorAll('.claim-q-btn').forEach(btn => {
+          btn.onclick = () => {
+            const qid = btn.getAttribute('data-qid');
+            const q = QUEST_TEMPLATES.find(x => x.id === qid);
+            if (!q || state.quests.claimed.includes(qid)) return;
+            state.quests.claimed.push(qid);
+            state.coins += q.rewardCoins;
+            addExp(q.rewardExp);
+            SFX.coin();
+            updateHUD();
+            saveGame();
+            showToast(`รับรางวัลภารกิจสำเร็จ! +$${q.rewardCoins}`);
+            openQuestsModal();
+          };
+        });
+      });
+    }
+
+    // --- ISLANDS / FAST TRAVEL MODAL ---
+    function openIslandsModal() {
+      openModal('แผนที่เดินเรือ & ปลดล็อกเกาะใหม่', (body) => {
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3.5';
+
+        ISLANDS.forEach(isl => {
+          const unlocked = state.unlockedIslands.includes(isl.id);
+          const isCurrent = state.currentIsland === isl.id;
+          const canUnlock = state.level >= isl.reqLevel && state.coins >= isl.unlockCost;
+
+          const card = document.createElement('div');
+          card.className = `p-4 rounded-2xl border ${isCurrent ? 'bg-cyan-950/60 border-cyan-400' : 'bg-slate-900/80 border-white/10'} flex flex-col justify-between gap-3`;
+          card.innerHTML = `
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-white text-base">${isl.name}</span>
+                <span class="px-2 py-0.5 rounded bg-slate-800 text-xs font-bold text-sky-300">LV.${isl.reqLevel}+</span>
+              </div>
+              <p class="text-xs text-slate-300 mt-1.5">${isl.desc}</p>
+            </div>
+            <button data-isl="${isl.id}" class="isl-btn rbx-btn ${isCurrent ? 'rbx-btn-purple' : (unlocked ? 'rbx-btn-blue' : 'rbx-btn-amber')} py-2.5 rounded-xl text-xs font-extrabold ${unlocked ? 'text-white' : 'text-slate-950'} w-full">
+              ${isCurrent ? 'คุณอยู่ที่เกาะนี้' : (unlocked ? 'ล่องเรือไปยังเกาะนี้' : `ปลดล็อก ($${isl.unlockCost.toLocaleString()} • LV.${isl.reqLevel})`)}
+            </button>
+          `;
+          grid.appendChild(card);
+        });
+        body.appendChild(grid);
+
+        body.querySelectorAll('.isl-btn').forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.getAttribute('data-isl');
+            const isl = ISLANDS.find(i => i.id === id);
+            if (!isl) return;
+
+            if (state.unlockedIslands.includes(id)) {
+              if (fishingState !== 'idle') cancelFishing();
+              state.currentIsland = id;
+              player.pos.set(isl.x, 2.3, isl.z + isl.radius * 0.45);
+              player.vel.set(0, 0, 0);
+              camState.targetPos.copy(player.pos);
+              SFX.splash();
+              updateHUD();
+              saveGame();
+              closeModal();
+              showToast(`เดินทางมาถึง ${isl.name} แล้ว!`);
+            } else {
+              if (state.level < isl.reqLevel) {
+                showToast(`ต้องการ Level ${isl.reqLevel} เพื่อปลดล็อกเกาะนี้`);
+                return;
+              }
+              if (state.coins < isl.unlockCost) {
+                showToast(`ต้องการเงิน $${isl.unlockCost.toLocaleString()} เพื่อปลดล็อก`);
+                return;
+              }
+              state.coins -= isl.unlockCost;
+              state.unlockedIslands.push(id);
+              SFX.catchSuccess(true);
+              updateHUD();
+              saveGame();
+              showToast(`ปลดล็อก ${isl.name} สำเร็จ!`);
+              openIslandsModal();
+            }
+          };
+        });
+      });
+    }
+
+    // --- SETTINGS MODAL ---
+    function openSettingsModal() {
+      openModal('ตั้งค่าเกม (Settings)', (body) => {
+        body.innerHTML = `
+          <div class="space-y-4">
+            <div class="bg-slate-900/80 p-4 rounded-2xl border border-white/10 flex items-center justify-between">
+              <div>
+                <div class="font-extrabold text-white text-sm">เสียงประกอบ (Sound Effects)</div>
+                <div class="text-xs text-slate-400">เปิดหรือปิดเสียงเอฟเฟกต์ในเกม</div>
+              </div>
+              <button id="set-sound-btn" class="rbx-btn ${state.settings.sound ? 'rbx-btn-green' : 'rbx-btn-red'} px-4 py-2 rounded-xl text-xs font-extrabold text-white">
+                ${state.settings.sound ? 'เปิดเสียง (ON)' : 'ปิดเสียง (OFF)'}
+              </button>
+            </div>
+
+            <div class="bg-slate-900/80 p-4 rounded-2xl border border-white/10">
+              <div class="font-extrabold text-white text-sm mb-2">คุณภาพกราฟิก 3D (Graphics Quality)</div>
+              <div class="grid grid-cols-3 gap-2">
+                ${['low', 'medium', 'high'].map(q => `
+                  <button data-qual="${q}" class="set-qual-btn rbx-btn ${state.settings.quality === q ? 'rbx-btn-blue' : 'bg-slate-800'} py-2 rounded-xl text-xs font-extrabold uppercase text-white">
+                    ${q}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="bg-slate-900/80 p-4 rounded-2xl border border-white/10 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="font-extrabold text-white text-sm">หน้าจอและการบันทึกข้อมูล</div>
+                <div class="text-xs text-slate-400">ข้อมูลความก้าวหน้าจะถูกบันทึกอัตโนมัติ</div>
+              </div>
+              <div class="flex gap-2">
+                <button id="set-fs-btn" class="rbx-btn rbx-btn-blue px-4 py-2 rounded-xl text-xs font-extrabold text-white">เต็มจอ (Fullscreen)</button>
+                <button id="set-reset-btn" class="rbx-btn rbx-btn-red px-4 py-2 rounded-xl text-xs font-extrabold text-white">รีเซ็ตเซฟ</button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        body.querySelector('#set-sound-btn').onclick = () => {
+          state.settings.sound = !state.settings.sound;
+          SFX.enabled = state.settings.sound;
+          saveGame();
+          openSettingsModal();
+        };
+
+        body.querySelectorAll('.set-qual-btn').forEach(btn => {
+          btn.onclick = () => {
+            state.settings.quality = btn.getAttribute('data-qual');
+            applyGraphicsQuality();
+            saveGame();
+            openSettingsModal();
+            showToast(`ปรับคุณภาพกราฟิกเป็น ${state.settings.quality.toUpperCase()}`);
+          };
+        });
+
+        body.querySelector('#set-fs-btn').onclick = toggleFullscreen;
+
+        let confirmReset = false;
+        body.querySelector('#set-reset-btn').onclick = (e) => {
+          if (!confirmReset) {
+            confirmReset = true;
+            e.target.textContent = 'กดอีกครั้งเพื่อยืนยันลบเซฟ';
+            return;
+          }
+          localStorage.removeItem(SAVE_KEY);
+          location.reload();
+        };
+      });
+    }
+
+    function openAboutModal() {
+      openModal('เกี่ยวกับเกม (ABOUT)', (body) => {
+        body.innerHTML = `
+          <div class="space-y-3 text-sm text-slate-200 leading-relaxed">
+            <div class="p-4 rounded-2xl bg-sky-950/60 border border-sky-400/40 text-center">
+              <div class="text-xl font-extrabold text-white">FISHING PARADISE 3D</div>
+              <div class="text-sky-300 font-bold mt-1">พัฒนาโดย ภีม</div>
+            </div>
+            <p>เกมตกปลา 3D มุมมองบุคคลที่สามบนเว็บเบราว์เซอร์ที่ได้รับแรงบันดาลใจจาก Roblox Fish It สร้างด้วย Three.js และ Web Audio API</p>
+            <div class="bg-slate-900/80 p-3.5 rounded-2xl border border-white/10 space-y-1 text-xs text-slate-300">
+              <div class="font-bold text-white mb-1">วิธีเล่นเบื้องต้น:</div>
+              <div>• เดินสำรวจเกาะด้วยปุ่ม WASD หรือ Virtual Joystick บนมือถือ</div>
+              <div>• กด EQUIP เพื่อถือคันเบ็ด และหันหน้าออกสู่ทะเลแล้วกด CAST</div>
+              <div>• เมื่อขึ้นเครื่องหมาย ! ให้กด HOOK เพื่อเข้าสู่มินิเกมดึงเบ็ด</div>
+              <div>• กดค้างหรือแตะรัว ๆ เพื่อประคองแถบสีเขียวให้ตรงกับปลาจนเต็ม 100%</div>
+              <div>• นำปลาไปขายที่ตลาดปลา เพื่อซื้อคันเบ็ดใหม่ เหยื่อ และปลดล็อกเกาะลับ!</div>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    // =========================================================================
+    // 9. EVENT LISTENERS (KEYBOARD, MOUSE ORBIT, TOUCH JOYSTICK & BUTTONS)
+    // =========================================================================
+    function bindControls() {
+      // Main Menu Buttons
+      document.getElementById('btn-play').onclick = () => {
+        SFX.init();
+        SFX.click();
+        gamePhase = 'intro';
+        const menu = document.getElementById('main-menu');
+        const splash = document.getElementById('intro-splash');
+        const textBox = document.getElementById('intro-text-box');
+
+        menu.classList.add('opacity-0', 'pointer-events-none');
+        setTimeout(() => menu.classList.add('hidden'), 500);
+
+        splash.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          textBox.classList.remove('opacity-0', 'scale-90');
+          textBox.classList.add('opacity-100', 'scale-100');
+        });
+
+        // Display "พัฒนาโดย ภีม" for ~2.5 seconds then enter 3D world
+        setTimeout(() => {
+          splash.classList.add('opacity-0');
+          setTimeout(() => {
+            splash.classList.add('hidden');
+            gamePhase = 'playing';
+            document.getElementById('game-hud').classList.remove('hidden');
+            updateHUD();
+            updateFishingButtons();
+            showToast('ยินดีต้อนรับสู่ FISHING PARADISE!');
+          }, 650);
+        }, 2500);
+      };
+
+      document.getElementById('btn-menu-settings').onclick = openSettingsModal;
+      document.getElementById('btn-menu-about').onclick = openAboutModal;
+      document.getElementById('menu-fullscreen-btn').onclick = toggleFullscreen;
+      document.getElementById('modal-close').onclick = closeModal;
+
+      // HUD Top Buttons
+      document.getElementById('hud-btn-bag').onclick = openInventoryModal;
+      document.getElementById('hud-btn-shop').onclick = openShopModal;
+      document.getElementById('hud-btn-index').onclick = openBestiaryModal;
+      document.getElementById('hud-btn-quests').onclick = openQuestsModal;
+      document.getElementById('hud-btn-islands').onclick = openIslandsModal;
+      document.getElementById('hud-btn-settings').onclick = openSettingsModal;
+
+      // Bottom Fishing & Action Buttons
+      document.getElementById('btn-equip').onclick = () => toggleEquipRod();
+      document.getElementById('btn-fish-action').onclick = handlePrimaryFishingAction;
+      document.getElementById('btn-jump').onclick = () => {
+        if (gamePhase === 'playing' && player.onGround) {
+          player.vel.y = 10.5;
+          player.onGround = false;
+        }
+      };
+
+      // Proximity Prompt Button
+      document.getElementById('interact-prompt').onclick = () => {
+        if (!nearbyInteractable) return;
+        if (nearbyInteractable.role === 'shop') openShopModal();
+        else if (nearbyInteractable.role === 'sell') openInventoryModal();
+        else if (nearbyInteractable.role === 'quests') openQuestsModal();
+        else if (nearbyInteractable.role === 'islands') openIslandsModal();
+      };
+
+      // Catch Modal Keep / Sell Buttons
+      document.getElementById('btn-catch-keep').onclick = () => finishCaughtPose('keep');
+      document.getElementById('btn-catch-sell').onclick = () => finishCaughtPose('sell');
+
+      // Minigame Hold / Tap Button & Track
+      const mgBtn = document.getElementById('mg-hold-btn');
+      const setHold = (val) => (e) => {
+        e.preventDefault();
+        mgHolding = val;
+      };
+      mgBtn.addEventListener('mousedown', setHold(true));
+      mgBtn.addEventListener('mouseup', setHold(false));
+      mgBtn.addEventListener('mouseleave', setHold(false));
+      mgBtn.addEventListener('touchstart', setHold(true), { passive: false });
+      mgBtn.addEventListener('touchend', setHold(false));
+
+      // Desktop Keyboard Controls
+      window.addEventListener('keydown', (e) => {
+        keys[e.code] = true;
+        if (gamePhase !== 'playing') return;
+
+        if (e.code === 'Space') {
+          if (fishingState === 'minigame') {
+            mgHolding = true;
+          } else if (player.onGround) {
+            player.vel.y = 10.5;
+            player.onGround = false;
+          }
+        }
+        if (e.code === 'KeyE') {
+          if (nearbyInteractable && fishingState === 'idle') {
+            document.getElementById('interact-prompt').click();
+          } else {
+            handlePrimaryFishingAction();
+          }
+        }
+        if (e.code === 'KeyQ') toggleEquipRod();
+        if (e.code === 'KeyB') openInventoryModal();
+      });
+
+      window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+        if (e.code === 'Space') mgHolding = false;
+      });
+
+      // Mouse Camera Orbit & Click Fishing on Canvas
+      let isMouseDown = false;
+      let mouseMoved = false;
+      let lastMX = 0, lastMY = 0;
+
+      canvas.addEventListener('mousedown', (e) => {
+        isMouseDown = true;
+        mouseMoved = false;
+        lastMX = e.clientX;
+        lastMY = e.clientY;
+        if (fishingState === 'minigame') mgHolding = true;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isMouseDown || gamePhase !== 'playing') return;
+        const dx = e.clientX - lastMX;
+        const dy = e.clientY - lastMY;
+        if (Math.hypot(dx, dy) > 3) mouseMoved = true;
+        lastMX = e.clientX;
+        lastMY = e.clientY;
+
+        camState.yaw -= dx * 0.0065 * state.settings.camSensitivity;
+        camState.pitch = Math.max(0.08, Math.min(1.25, camState.pitch + dy * 0.0055 * state.settings.camSensitivity));
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (isMouseDown && !mouseMoved && gamePhase === 'playing') {
+          if (fishingState === 'idle' && rodEquipped) startCast();
+          else if (fishingState === 'bite') startMinigame();
+        }
+        isMouseDown = false;
+        mgHolding = false;
+      });
+
+      canvas.addEventListener('wheel', (e) => {
+        camState.distance = Math.max(5.5, Math.min(22, camState.distance + e.deltaY * 0.01));
+      }, { passive: true });
+
+      // Touch Camera Orbit on Canvas (Right Side / Non-Joystick)
+      let camTouchId = null;
+      let lastTX = 0, lastTY = 0;
+
+      canvas.addEventListener('touchstart', (e) => {
+        if (fishingState === 'minigame') {
+          mgHolding = true;
+          return;
+        }
+        for (const t of e.changedTouches) {
+          if (camTouchId === null && t.identifier !== joyInput.id) {
+            camTouchId = t.identifier;
+            lastTX = t.clientX;
+            lastTY = t.clientY;
+          }
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', (e) => {
+        for (const t of e.changedTouches) {
+          if (t.identifier === camTouchId && gamePhase === 'playing') {
+            const dx = t.clientX - lastTX;
+            const dy = t.clientY - lastTY;
+            lastTX = t.clientX;
+            lastTY = t.clientY;
+            camState.yaw -= dx * 0.008 * state.settings.camSensitivity;
+            camState.pitch = Math.max(0.08, Math.min(1.25, camState.pitch + dy * 0.0065 * state.settings.camSensitivity));
+          }
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchend', (e) => {
+        mgHolding = false;
+        for (const t of e.changedTouches) {
+          if (t.identifier === camTouchId) camTouchId = null;
+        }
+      });
+
+      // Virtual Joystick (Touch & Mouse Support)
+      const joyZone = document.getElementById('joystick-zone');
+      const joyKnob = document.getElementById('joystick-knob');
+
+      function updateJoystickFromClient(cx, cy) {
+        const rect = joyZone.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const maxR = rect.width * 0.36;
+        let dx = cx - centerX;
+        let dy = cy - centerY;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxR) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
+        }
+        joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        joyInput.x = dx / maxR;
+        joyInput.y = dy / maxR;
+      }
+
+      joyZone.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        const t = e.changedTouches[0];
+        joyInput.active = true;
+        joyInput.id = t.identifier;
+        updateJoystickFromClient(t.clientX, t.clientY);
+      }, { passive: false });
+
+      joyZone.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        for (const t of e.changedTouches) {
+          if (t.identifier === joyInput.id) {
+            updateJoystickFromClient(t.clientX, t.clientY);
+          }
+        }
+      }, { passive: false });
+
+      const resetJoystick = () => {
+        joyInput.active = false;
+        joyInput.id = null;
+        joyInput.x = 0;
+        joyInput.y = 0;
+        joyKnob.style.transform = 'translate(0px, 0px)';
+      };
+      joyZone.addEventListener('touchend', resetJoystick);
+      joyZone.addEventListener('touchcancel', resetJoystick);
+
+      // Window Resize Handler
+      window.addEventListener('resize', () => {
+        if (!renderer || !camera) return;
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    // =========================================================================
+    // 10. MAIN RENDER LOOP & STARTUP SEQUENCE
+    // =========================================================================
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
+      updatePlayerAndWorld(dt);
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+    }
+
+    window.onload = function() {
+      const bar = document.getElementById('loading-bar');
+      const status = document.getElementById('loading-status');
+
+      setTimeout(() => { bar.style.width = '55%'; status.textContent = 'กำลังสร้างหมู่เกาะและระบบตกปลา...'; }, 150);
+
+      setTimeout(() => {
+        const ok = initThree();
+        if (!ok) return;
+        bindControls();
+        bar.style.width = '100%';
+        status.textContent = 'พร้อมออกเดินทาง!';
+
+        setTimeout(() => {
+          const loadScreen = document.getElementById('loading-screen');
+          loadScreen.classList.add('opacity-0');
+          setTimeout(() => {
+            loadScreen.classList.add('hidden');
+            gamePhase = 'menu';
+            document.getElementById('main-menu').classList.remove('hidden');
+          }, 450);
+        }, 350);
+
+        animate();
+      }, 350);
+    };
+  })();
+  </script>
+</body>
+</html>
+```
